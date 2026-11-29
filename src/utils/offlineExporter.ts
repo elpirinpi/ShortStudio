@@ -127,16 +127,25 @@ async function renderExactAudioMix(params: {
   return offline.startRendering();
 }
 
-function encodeAudioBufferToWav(audioBuffer: AudioBuffer): ArrayBuffer {
+/**
+ * Codifica el AudioBuffer a WAV PCM 16-bit estéreo generando el Blob por
+ * fragmentos (30 s de audio por parte): antes se construía un único
+ * ArrayBuffer con todo el WAV, duplicando en memoria una pista que puede
+ * pesar cientos de MB en clips largos. El Blob por partes solo mantiene en
+ * memoria el fragmento en curso y la subida ya lo consume por trozos.
+ */
+const WAV_CHUNK_FRAMES = AUDIO_SAMPLE_RATE * 30;
+
+function encodeAudioBufferToWavBlob(audioBuffer: AudioBuffer): Blob {
   const numChannels = 2;
   const sampleRate = audioBuffer.sampleRate;
   const numFrames = audioBuffer.length;
   const bytesPerSample = 2;
   const blockAlign = numChannels * bytesPerSample;
   const dataSize = numFrames * blockAlign;
-  const buffer = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(buffer);
 
+  const header = new ArrayBuffer(44);
+  const view = new DataView(header);
   const writeStr = (offset: number, s: string) => {
     for (let i = 0; i < s.length; i++) {
       view.setUint8(offset + i, s.charCodeAt(i));
@@ -160,16 +169,20 @@ function encodeAudioBufferToWav(audioBuffer: AudioBuffer): ArrayBuffer {
   const ch0 = audioBuffer.getChannelData(0);
   const ch1 = audioBuffer.numberOfChannels > 1 ? audioBuffer.getChannelData(1) : ch0;
 
-  let offset = 44;
-  for (let i = 0; i < numFrames; i++) {
-    const s0 = Math.max(-1, Math.min(1, ch0[i]));
-    const s1 = Math.max(-1, Math.min(1, ch1[i]));
-    view.setInt16(offset, s0 < 0 ? s0 * 0x8000 : s0 * 0x7fff, true);
-    view.setInt16(offset + 2, s1 < 0 ? s1 * 0x8000 : s1 * 0x7fff, true);
-    offset += 4;
+  const parts: BlobPart[] = [header];
+  for (let start = 0; start < numFrames; start += WAV_CHUNK_FRAMES) {
+    const frames = Math.min(WAV_CHUNK_FRAMES, numFrames - start);
+    const chunk = new Int16Array(frames * numChannels);
+    for (let i = 0; i < frames; i++) {
+      const s0 = Math.max(-1, Math.min(1, ch0[start + i]));
+      const s1 = Math.max(-1, Math.min(1, ch1[start + i]));
+      chunk[i * 2] = s0 < 0 ? s0 * 0x8000 : s0 * 0x7fff;
+      chunk[i * 2 + 1] = s1 < 0 ? s1 * 0x8000 : s1 * 0x7fff;
+    }
+    parts.push(chunk);
   }
 
-  return buffer;
+  return new Blob(parts, { type: 'audio/wav' });
 }
 
 async function selectVideoEncoderConfig(
@@ -285,13 +298,13 @@ export async function transcodeVideoViaMediaJob(videoBlob: Blob): Promise<Blob> 
   return txRes.blob();
 }
 
-async function muxVideoAndWavOnServer(videoBuf: ArrayBuffer, wavBuf: ArrayBuffer): Promise<Blob> {
+async function muxVideoAndWavOnServer(videoBuf: ArrayBuffer, wavBlob: Blob): Promise<Blob> {
   const initRes = await fetch('/api/media-job/init', { method: 'POST' });
   if (!initRes.ok) throw new Error(`HTTP ${initRes.status}`);
   const { jobId } = (await initRes.json()) as { jobId: string };
 
   await uploadBlobInChunks(new Blob([videoBuf]), 'video', jobId);
-  await uploadBlobInChunks(new Blob([wavBuf]), 'audio', jobId);
+  await uploadBlobInChunks(wavBlob, 'audio', jobId);
 
   const muxRes = await fetch(`/api/media-job/${jobId}/mux`, { method: 'POST' });
   if (!muxRes.ok) throw new Error(`HTTP ${muxRes.status}`);
@@ -708,8 +721,8 @@ export async function exportClipOffline(
     }
 
     onProgress(95, 'Uniendo pista de audio AAC en alta precisión...');
-    const wavBuf = encodeAudioBufferToWav(renderedAudio);
-    const muxedBlob = await muxVideoAndWavOnServer(mp4Buffer, wavBuf);
+    const wavBlob = encodeAudioBufferToWavBlob(renderedAudio);
+    const muxedBlob = await muxVideoAndWavOnServer(mp4Buffer, wavBlob);
     onProgress(100, '¡MP4 listo!');
     return {
       ok: true,
