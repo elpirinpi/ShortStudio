@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   accountsToCsv,
   badgeKey,
+  canRevokeLicense,
   computeStats,
   daysUntil,
   isExpiringSoon,
   isPendingApproval,
+  isRepeatTrial,
   matchesFilter,
   sortAccounts,
   visibleStateLabel,
@@ -115,6 +117,25 @@ describe('matchesFilter y sortAccounts', () => {
       'b@example.com',
       'a@example.com',
     ]);
+  });
+});
+
+describe('canRevokeLicense e isRepeatTrial (visibilidad de acciones)', () => {
+  const withState = (state: string): Account =>
+    paid({ state, expires_at: state === 'none' || state === 'waiting' ? null : inDays(10) });
+
+  it('sin licencia no se puede revocar ni es repetición de prueba', () => {
+    const a = withState('none');
+    expect(canRevokeLicense(a)).toBe(false);
+    expect(isRepeatTrial(a)).toBe(false);
+  });
+
+  it('con licencia o prueba (activa, vencida, suspendida o pendiente) sí', () => {
+    for (const state of ['paid', 'trial', 'expired', 'suspended', 'waiting']) {
+      const a = withState(state);
+      expect(canRevokeLicense(a)).toBe(true);
+      expect(isRepeatTrial(a)).toBe(true);
+    }
   });
 });
 

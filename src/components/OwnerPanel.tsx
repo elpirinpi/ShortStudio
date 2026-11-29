@@ -217,6 +217,31 @@ function Panel({ close }: { close: () => void }) {
       `Licencia extendida ${days} días para ${selectedFresh!.email}.`,
     );
 
+  const onGrantTrial = (minutes: number, description: string) =>
+    runAction(
+      ['grant_trial', minutes],
+      description,
+      (requestId) =>
+        supabase!.rpc('studio_panel_grant_trial', {
+          request_id: requestId,
+          target: selectedFresh!.account_id,
+          minutes,
+        }),
+      `Nueva prueba guardada para ${selectedFresh!.email}.`,
+    );
+
+  const onRevoke = () =>
+    runAction(
+      ['revoke'],
+      '¿Quitar la licencia por completo? La cuenta quedará «Sin licencia», como si nunca se le hubiera dado. No es una suspensión: no quedará ninguna licencia que reactivar.',
+      (requestId) =>
+        supabase!.rpc('studio_panel_revoke_license', {
+          request_id: requestId,
+          target: selectedFresh!.account_id,
+        }),
+      `Licencia eliminada para ${selectedFresh!.email}. La cuenta quedó sin licencia.`,
+    );
+
   async function onSetApproved(approved: boolean) {
     if (
       !selectedFresh ||
@@ -337,7 +362,7 @@ function Panel({ close }: { close: () => void }) {
         )}
         {!extras && (
           <p className="text-sm text-slate-400">
-            Funciones extra sin activar: aprobar cuentas desde el panel y extender licencias por días exactos o hasta una fecha. Se activan ejecutando una vez <code>supabase/admin-panel.sql</code> en el SQL Editor de Supabase.
+            Funciones extra sin activar: aprobar cuentas desde el panel, extender licencias por días exactos o hasta una fecha, quitar una licencia por completo y dar otra prueba a quien ya tuvo una. Se activan ejecutando una vez <code>supabase/admin-panel.sql</code> en el SQL Editor de Supabase.
           </p>
         )}
 
@@ -383,6 +408,8 @@ function Panel({ close }: { close: () => void }) {
           onChange={onChange}
           onExtend={onExtend}
           onSetApproved={onSetApproved}
+          onGrantTrial={onGrantTrial}
+          onRevoke={onRevoke}
         />
       )}
     </main>

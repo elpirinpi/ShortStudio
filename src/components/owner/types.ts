@@ -73,6 +73,23 @@ export function isPendingApproval(
   return extras[a.account_id]?.approved === false;
 }
 
+/**
+ * La cuenta tiene una licencia registrada (activa, en prueba, vencida,
+ * pendiente de activación o suspendida): se le puede quitar por completo.
+ * Solo «none» significa que nunca ha tenido licencia.
+ */
+export function canRevokeLicense(a: Account): boolean {
+  return a.state !== 'none';
+}
+
+/**
+ * Dar una prueba a esta cuenta sería una repetición: ya tiene o tuvo una
+ * licencia o prueba anterior, así que no es su primera prueba.
+ */
+export function isRepeatTrial(a: Account): boolean {
+  return a.state !== 'none';
+}
+
 /** Clave del distintivo principal: estado base, «expiring» si está por vencer. */
 export function badgeKey(a: Account, now: number = Date.now()): string {
   if (isExpiringSoon(a, now)) return 'expiring';
