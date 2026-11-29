@@ -30,18 +30,21 @@ self.addEventListener('message', async ({ data }: MessageEvent<Request>) => {
     self.postMessage({ type: 'status', message: 'Transcribiendo voz localmente con Whisper…' });
     const options = { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe', do_sample: false,
       ...(language && language !== 'auto' ? { language } : {}) };
-    let result: Recognition;
-    try {
-      result = await cachedPipeline(audio, { ...options, return_timestamps: 'word' });
-    } catch {
-      result = await cachedPipeline(audio, { ...options, return_timestamps: true });
-      self.postMessage({ type: 'result', ...timedRecognition(result, audio.length / 16000) });
-      return;
+    // Transformers.js backends differ in beam-search support. Try higher-quality
+    // decoding only for Base and fall back to the supported greedy path.
+    let result: Recognition | undefined;
+    if (modelId.endsWith('/whisper-base')) {
+      try { result = await cachedPipeline(audio, { ...options, num_beams: 3, return_timestamps: 'word' }); }
+      catch { /* Retry with the original decoder below. */ }
+    }
+    if (!result) {
+      try { result = await cachedPipeline(audio, { ...options, return_timestamps: 'word' }); }
+      catch { result = await cachedPipeline(audio, { ...options, return_timestamps: true }); }
     }
     if (!result.chunks?.length && result.text.trim()) {
       try {
         const segmented = await cachedPipeline(audio, { ...options, return_timestamps: true });
-        if (segmented.chunks?.some(c => c.text.trim())) result = segmented;
+        if (segmented.chunks?.some(c => c.text.trim()) && segmented.text.trim() === result.text.trim()) result = segmented;
       } catch { /* Keep recognized text even if alignment is unavailable. */ }
     }
     self.postMessage({ type: 'result', ...timedRecognition(result, audio.length / 16000) });
