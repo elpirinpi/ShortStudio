@@ -332,59 +332,129 @@ async function sampleVisualDynamics(blob: Blob, duration: number): Promise<numbe
   return diffs.length > 0 ? diffs : [0.55];
 }
 
+/**
+ * Transcripción Whisper por ventanas: el audio completo (16 kHz mono en
+ * Float32) puede ocupar cientos de MB en vídeos largos y antes se copiaba y
+ * transfería entero al worker de una vez. Ahora se procesa en ventanas de
+ * 300 s reutilizando el mismo worker (el modelo queda cacheado entre
+ * ventanas), copiando solo la ventana en curso y desplazando las marcas de
+ * tiempo de cada fragmento a la línea de tiempo global.
+ */
+const WHISPER_WINDOW_SECONDS = 300;
+
+type WhisperChunk = { timestamp: [number, number | null]; text: string };
+
+type WhisperWorkerMessage = {
+  type: 'status' | 'progress' | 'result' | 'error';
+  message?: string;
+  progress?: number;
+  text?: string;
+  chunks?: WhisperChunk[];
+};
+
+function transcribeWindowWithWorker(
+  worker: Worker,
+  windowPcm: Float32Array,
+  modelId: WhisperModelId,
+  language: string,
+  onWindowProgress: (msg: WhisperWorkerMessage) => void
+): Promise<{ text: string; chunks: WhisperChunk[] }> {
+  return new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      cleanup();
+      reject(new Error('Tiempo de espera agotado en transcripción local'));
+    }, 180_000);
+
+    const handler = (e: MessageEvent<WhisperWorkerMessage>) => {
+      const msg = e.data;
+      if (msg.type === 'result') {
+        cleanup();
+        resolve({ text: msg.text || '', chunks: msg.chunks || [] });
+      } else if (msg.type === 'error') {
+        cleanup();
+        reject(new Error(msg.message || 'Error en Whisper local'));
+      } else {
+        onWindowProgress(msg);
+      }
+    };
+    const errorHandler = (err: ErrorEvent) => {
+      cleanup();
+      reject(new Error(err.message || 'Error iniciando Web Worker'));
+    };
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      worker.removeEventListener('message', handler);
+      worker.removeEventListener('error', errorHandler);
+    };
+
+    worker.addEventListener('message', handler);
+    worker.addEventListener('error', errorHandler);
+
+    // Copia solo de la ventana: el buffer se transfiere y el resto del audio
+    // permanece intacto en el hilo principal para las siguientes ventanas.
+    const copy = new Float32Array(windowPcm);
+    worker.postMessage({ type: 'transcribe', audio: copy, modelId, language }, [copy.buffer]);
+  });
+}
+
 async function runWhisperWorker(
   pcm16k: Float32Array,
   modelId: WhisperModelId,
   language: string,
   onProgress: (pct: number, label: string) => void
 ): Promise<TranscriptSegment[]> {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('../workers/whisper.worker.ts', import.meta.url), {
-      type: 'module',
-    });
-
-    const timeout = window.setTimeout(() => {
-      worker.terminate();
-      reject(new Error('Tiempo de espera agotado en transcripción local'));
-    }, 180_000);
-
-    worker.onmessage = (
-      e: MessageEvent<{
-        type: 'status' | 'progress' | 'result' | 'error';
-        message?: string;
-        progress?: number;
-        text?: string;
-        chunks?: Array<{ timestamp: [number, number | null]; text: string }>;
-      }>
-    ) => {
-      const msg = e.data;
-      if (msg.type === 'status' && msg.message) {
-        onProgress(45, msg.message);
-      } else if (msg.type === 'progress' && typeof msg.progress === 'number') {
-        const mapped = 35 + Math.round((msg.progress / 100) * 35);
-        onProgress(mapped, msg.message || `Cargando Whisper (${msg.progress}%)...`);
-      } else if (msg.type === 'result') {
-        window.clearTimeout(timeout);
-        worker.terminate();
-        const audioDuration = Math.max(1, pcm16k.length / 16000);
-        const segments = groupWhisperChunksIntoSegments(msg.chunks || [], msg.text || '', audioDuration);
-        resolve(segments);
-      } else if (msg.type === 'error') {
-        window.clearTimeout(timeout);
-        worker.terminate();
-        reject(new Error(msg.message || 'Error en Whisper local'));
-      }
-    };
-
-    worker.onerror = (err) => {
-      window.clearTimeout(timeout);
-      worker.terminate();
-      reject(new Error(err.message || 'Error iniciando Web Worker'));
-    };
-
-    const copy = new Float32Array(pcm16k);
-    worker.postMessage({ type: 'transcribe', audio: copy, modelId, language }, [copy.buffer]);
+  const worker = new Worker(new URL('../workers/whisper.worker.ts', import.meta.url), {
+    type: 'module',
   });
+
+  const totalSeconds = pcm16k.length / 16000;
+  const windowSamples = WHISPER_WINDOW_SECONDS * 16000;
+  const windowCount = Math.max(1, Math.ceil(pcm16k.length / windowSamples));
+  const allChunks: WhisperChunk[] = [];
+  const allTexts: string[] = [];
+
+  try {
+    for (let w = 0; w < windowCount; w++) {
+      const startSample = w * windowSamples;
+      const windowPcm = pcm16k.subarray(startSample, startSample + windowSamples);
+      const windowOffsetSec = startSample / 16000;
+      // La fase de transcripción ocupa el tramo 35-70 del progreso global;
+      // cada ventana cubre su parte proporcional.
+      const base = 35 + Math.round((w / windowCount) * 35);
+
+      const { text, chunks } = await transcribeWindowWithWorker(
+        worker,
+        windowPcm,
+        modelId,
+        language,
+        (msg) => {
+          if (msg.type === 'status' && msg.message) {
+            onProgress(base, msg.message);
+          } else if (msg.type === 'progress' && typeof msg.progress === 'number') {
+            const span = Math.max(1, Math.round(35 / windowCount) - 2);
+            const mapped = base + Math.round((msg.progress / 100) * span);
+            onProgress(mapped, msg.message || `Cargando Whisper (${msg.progress}%)...`);
+          }
+        }
+      );
+
+      for (const ch of chunks) {
+        allChunks.push({
+          text: ch.text,
+          timestamp: [
+            ch.timestamp[0] + windowOffsetSec,
+            typeof ch.timestamp[1] === 'number' ? ch.timestamp[1] + windowOffsetSec : null,
+          ],
+        });
+      }
+      if (text.trim()) allTexts.push(text.trim());
+    }
+  } finally {
+    worker.terminate();
+  }
+
+  const audioDuration = Math.max(1, totalSeconds);
+  return groupWhisperChunksIntoSegments(allChunks, allTexts.join(' '), audioDuration);
 }
 
 function groupWhisperChunksIntoSegments(

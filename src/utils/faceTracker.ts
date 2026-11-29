@@ -309,6 +309,65 @@ export interface FaceTrackResult {
   facesDetectedCount: number;
 }
 
+/**
+ * Caché de resultados de rastreo (LRU acotada): repetir el rastreo sobre la
+ * misma fuente y rango es habitual al ajustar parámetros de vista previa, y
+ * cada pasada cuesta decenas de seeks + detecciones. La clave identifica la
+ * fuente (URL o tamaño/tipo del Blob) y los parámetros que afectan al
+ * resultado; se guardan y devuelven copias para que el llamador no pueda
+ * mutar lo cacheado.
+ */
+const FACE_TRACK_CACHE_LIMIT = 6;
+const faceTrackCache = new Map<string, FaceTrackResult>();
+
+function faceTrackCacheKey(params: {
+  source: Blob | string;
+  start: number;
+  end: number;
+  smoothing: number;
+  sampleFps: number;
+  maxSamples: number;
+}): string {
+  const srcKey =
+    typeof params.source === 'string'
+      ? `url:${params.source}`
+      : `blob:${params.source.size}:${params.source.type}`;
+  return [
+    srcKey,
+    params.start.toFixed(2),
+    params.end.toFixed(2),
+    params.smoothing,
+    params.sampleFps,
+    params.maxSamples,
+  ].join('|');
+}
+
+function cloneFaceTrackResult(result: FaceTrackResult): FaceTrackResult {
+  return {
+    keyframes: result.keyframes.map((k) => ({ ...k })),
+    engineUsed: result.engineUsed,
+    facesDetectedCount: result.facesDetectedCount,
+  };
+}
+
+function getCachedFaceTrack(key: string): FaceTrackResult | null {
+  const hit = faceTrackCache.get(key);
+  if (!hit) return null;
+  // Refrescar posición LRU
+  faceTrackCache.delete(key);
+  faceTrackCache.set(key, hit);
+  return cloneFaceTrackResult(hit);
+}
+
+function setCachedFaceTrack(key: string, result: FaceTrackResult): void {
+  faceTrackCache.set(key, cloneFaceTrackResult(result));
+  while (faceTrackCache.size > FACE_TRACK_CACHE_LIMIT) {
+    const oldest = faceTrackCache.keys().next().value;
+    if (oldest === undefined) break;
+    faceTrackCache.delete(oldest);
+  }
+}
+
 export async function trackFacesInVideo(params: {
   source: Blob | string;
   start: number;
@@ -327,6 +386,13 @@ export async function trackFacesInVideo(params: {
     maxSamples = 52,
     onProgress,
   } = params;
+
+  const cacheKey = faceTrackCacheKey({ source, start, end, smoothing, sampleFps, maxSamples });
+  const cached = getCachedFaceTrack(cacheKey);
+  if (cached) {
+    onProgress?.(100, 'Seguimiento de rostro recuperado de caché.');
+    return cached;
+  }
 
   onProgress?.(5, 'Inicializando detector facial local (MediaPipe BlazeFace)...');
   const mpDetector = await getMediaPipeFaceDetector();
@@ -474,11 +540,13 @@ export async function trackFacesInVideo(params: {
   const smoothed = smoothFaceKeyframes(rawKeyframes, smoothing);
   onProgress?.(100, 'Seguimiento de rostro completado.');
 
-  return {
+  const result: FaceTrackResult = {
     keyframes: smoothed,
     engineUsed: usedMediaPipe
       ? 'MediaPipe BlazeFace (Local)'
       : 'Rastreador CV YCbCr + Movimiento (Offline)',
     facesDetectedCount,
   };
+  setCachedFaceTrack(cacheKey, result);
+  return result;
 }

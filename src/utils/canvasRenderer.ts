@@ -1,9 +1,4 @@
 import { EditorSettings, getCanvasDimensions, SubtitleCue } from '../types/editor';
-import {
-  getEffectiveOutputDuration,
-  getEffectiveSpeechSegments,
-  sourceTimeToOutputTime,
-} from './clipTiming';
 import { interpolateFaceAtTime } from './faceTracker';
 import { hexToRgba, isColorBright } from './srt';
 
@@ -443,10 +438,12 @@ export function computeTrackedPlacement(
       ? interpolateFaceAtTime(settings.faceKeyframes, currentTime)
       : null;
 
-  let dx = 0;
-  let dy = 0;
-  let dw = cw;
-  let dh = ch;
+  // Sin valores iniciales: ambas ramas (cover/contain) asignan las cuatro
+  // variables antes de cualquier lectura.
+  let dx: number;
+  let dy: number;
+  let dw: number;
+  let dh: number;
 
   if (settings.fitMode === 'cover') {
     const s = Math.max(cw / sw, ch / sh) * zoom;

@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Clock3, LogOut } from 'lucide-react';
 import { ClipEditorHandle, ClipEditorWorkspace } from './components/ClipEditorWorkspace';
-import { CreatePage, StagedMediaInfo } from './components/CreatePage';
+import { CreatePage } from './components/CreatePage';
 import { LoginScreen } from './components/LoginScreen';
-import { BatchExportModal, BatchExportSummary } from './components/Modals';
+import { BatchExportModal } from './components/Modals';
 import { ManualClipModal } from './components/ManualClipModal';
 import { ProjectsPage } from './components/ProjectsPage';
 import { RecordModal } from './components/RecordModal';
@@ -14,10 +13,7 @@ import { SettingsPage } from './components/SettingsPage';
 import { TopNav } from './components/TopNav';
 import { UpdateBanner } from './components/UpdateBanner';
 import { YouTubeImportModal } from './components/YouTubeImportModal';
-import { DesktopUpdateState } from './types/desktop';
 import {
-  AccountApprovalStatus,
-  CloudSyncStatus,
   checkCloudSyncHealth,
   deleteCloudProject,
   deleteCloudScheduledPost,
@@ -26,7 +22,6 @@ import {
   fetchCloudProjects,
   fetchCloudScheduledPosts,
   isSupabaseConfigured,
-  supabase,
   upsertCloudAppSettings,
   upsertCloudProject,
   upsertCloudScheduledPost,
@@ -34,9 +29,7 @@ import {
 import {
   AiEngineMode,
   AppSettings,
-  AppView,
   ClipProject,
-  DEFAULT_APP_SETTINGS,
   EditorSettings,
   ProjectConfig,
   ScheduledPost,
@@ -66,7 +59,6 @@ import {
   transcriptToSubtitles,
 } from './utils/localAi';
 import {
-  ConnectorStatus,
   downloadViaWindowsConnector,
   downloadWindowsConnectorLauncher,
   ensureConnectorToken,
@@ -79,192 +71,125 @@ import {
   computeSpeechSegmentsFromEnergy,
   getEffectiveOutputDuration,
 } from './utils/clipTiming';
-import { BatchExportProgress, exportClipsBatch } from './utils/offlineExporter';
+import { exportClipsBatch } from './utils/offlineExporter';
 
-function buildConfigFromSettings(s: AppSettings): ProjectConfig {
-  return {
-    ratio: s.defaultRatio,
-    framing: s.defaultFraming,
-    targetDuration: 'auto',
-    language: s.defaultLanguage,
-    subtitlePreset: s.defaultPreset,
-    generateProgressBar: true,
-    autoFaceTrack: true,
-  };
-}
+import { buildConfigFromSettings, useProjectStore } from './stores/projectStore';
+import { useUiStore } from './stores/uiStore';
+import { useExportStore } from './stores/exportStore';
+import { useAuthStore } from './stores/authStore';
+import { useDesktopUpdates } from './hooks/useDesktopUpdates';
+import { useAuthSession } from './hooks/useAuthSession';
 
 export default function App() {
-  const [activeView, setActiveView] = useState<AppView>('create');
-  const [projects, setProjects] = useState<ClipProject[]>([]);
-  const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
-  const [appSettings, setAppSettings] = useState<AppSettings>(DEFAULT_APP_SETTINGS);
-  const [projectConfig, setProjectConfig] = useState<ProjectConfig>(() =>
-    buildConfigFromSettings(DEFAULT_APP_SETTINGS)
-  );
+  const activeView = useUiStore((s) => s.activeView);
+  const setActiveView = useUiStore((s) => s.setActiveView);
+  const projects = useProjectStore((s) => s.projects);
+  const setProjects = useProjectStore((s) => s.setProjects);
+  const scheduledPosts = useProjectStore((s) => s.scheduledPosts);
+  const setScheduledPosts = useProjectStore((s) => s.setScheduledPosts);
+  const appSettings = useProjectStore((s) => s.appSettings);
+  const setAppSettings = useProjectStore((s) => s.setAppSettings);
+  const projectConfig = useProjectStore((s) => s.projectConfig);
+  const setProjectConfig = useProjectStore((s) => s.setProjectConfig);
 
-  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
-  const [activeClipId, setActiveClipId] = useState<string | null>(null);
-  const [activeMediaUrl, setActiveMediaUrl] = useState<string | null>(null);
+  const activeProjectId = useProjectStore((s) => s.activeProjectId);
+  const setActiveProjectId = useProjectStore((s) => s.setActiveProjectId);
+  const activeClipId = useProjectStore((s) => s.activeClipId);
+  const setActiveClipId = useProjectStore((s) => s.setActiveClipId);
+  const activeMediaUrl = useProjectStore((s) => s.activeMediaUrl);
+  const setActiveMediaUrl = useProjectStore((s) => s.setActiveMediaUrl);
   const activeMediaUrlRef = useRef<string | null>(null);
   const activeMediaIsObjectUrlRef = useRef<boolean>(false);
-  const [mediaRefreshTick, setMediaRefreshTick] = useState(0);
+  const mediaRefreshTick = useProjectStore((s) => s.mediaRefreshTick);
+  const setMediaRefreshTick = useProjectStore((s) => s.setMediaRefreshTick);
 
-  const [stagedMedia, setStagedMedia] = useState<StagedMediaInfo | null>(null);
-  const [analyzing, setAnalyzing] = useState(false);
-  const [analysisProgress, setAnalysisProgress] = useState(0);
-  const [analysisStep, setAnalysisStep] = useState('');
-  const [createError, setCreateError] = useState('');
-  const [retranscribing, setRetranscribing] = useState(false);
-  const [retranscribeStatus, setRetranscribeStatus] = useState('');
+  const stagedMedia = useProjectStore((s) => s.stagedMedia);
+  const setStagedMedia = useProjectStore((s) => s.setStagedMedia);
+  const analyzing = useProjectStore((s) => s.analyzing);
+  const setAnalyzing = useProjectStore((s) => s.setAnalyzing);
+  const analysisProgress = useProjectStore((s) => s.analysisProgress);
+  const setAnalysisProgress = useProjectStore((s) => s.setAnalysisProgress);
+  const analysisStep = useProjectStore((s) => s.analysisStep);
+  const setAnalysisStep = useProjectStore((s) => s.setAnalysisStep);
+  const createError = useProjectStore((s) => s.createError);
+  const setCreateError = useProjectStore((s) => s.setCreateError);
+  const retranscribing = useUiStore((s) => s.retranscribing);
+  const setRetranscribing = useUiStore((s) => s.setRetranscribing);
+  const retranscribeStatus = useUiStore((s) => s.retranscribeStatus);
+  const setRetranscribeStatus = useUiStore((s) => s.setRetranscribeStatus);
 
-  const [recordModalOpen, setRecordModalOpen] = useState(false);
-  const [manualClipProjectId, setManualClipProjectId] = useState<string | null>(null);
-  const [manualCreating, setManualCreating] = useState(false);
-  const [manualProgressPct, setManualProgressPct] = useState(0);
-  const [manualProgressLabel, setManualProgressLabel] = useState('');
-  const [manualModalError, setManualModalError] = useState('');
-  const [batchExportProjectId, setBatchExportProjectId] = useState<string | null>(null);
-  const [batchExporting, setBatchExporting] = useState(false);
-  const [batchProgress, setBatchProgress] = useState<BatchExportProgress | null>(null);
-  const [batchSummary, setBatchSummary] = useState<BatchExportSummary | null>(null);
+  const recordModalOpen = useUiStore((s) => s.recordModalOpen);
+  const setRecordModalOpen = useUiStore((s) => s.setRecordModalOpen);
+  const manualClipProjectId = useUiStore((s) => s.manualClipProjectId);
+  const setManualClipProjectId = useUiStore((s) => s.setManualClipProjectId);
+  const manualCreating = useUiStore((s) => s.manualCreating);
+  const setManualCreating = useUiStore((s) => s.setManualCreating);
+  const manualProgressPct = useUiStore((s) => s.manualProgressPct);
+  const setManualProgressPct = useUiStore((s) => s.setManualProgressPct);
+  const manualProgressLabel = useUiStore((s) => s.manualProgressLabel);
+  const setManualProgressLabel = useUiStore((s) => s.setManualProgressLabel);
+  const manualModalError = useUiStore((s) => s.manualModalError);
+  const setManualModalError = useUiStore((s) => s.setManualModalError);
+  const batchExportProjectId = useExportStore((s) => s.batchExportProjectId);
+  const setBatchExportProjectId = useExportStore((s) => s.setBatchExportProjectId);
+  const batchExporting = useExportStore((s) => s.batchExporting);
+  const setBatchExporting = useExportStore((s) => s.setBatchExporting);
+  const batchProgress = useExportStore((s) => s.batchProgress);
+  const setBatchProgress = useExportStore((s) => s.setBatchProgress);
+  const batchSummary = useExportStore((s) => s.batchSummary);
+  const setBatchSummary = useExportStore((s) => s.setBatchSummary);
   const batchSignalRef = useRef<{ canceled: boolean }>({ canceled: false });
-  const [compactingClipId, setCompactingClipId] = useState<string | null>(null);
-  const [ytBlockedInfo, setYtBlockedInfo] = useState<YouTubeBlockedInfo | null>(null);
-  const [connectorStatus, setConnectorStatus] = useState<ConnectorStatus>({ connected: false });
-  const [connectorDownloading, setConnectorDownloading] = useState(false);
-  const [connectorProgressPercent, setConnectorProgressPercent] = useState(0);
-  const [connectorProgressLabel, setConnectorProgressLabel] = useState('');
-  const [connectorModalError, setConnectorModalError] = useState('');
-  const [urlStatusText, setUrlStatusText] = useState('');
-  const [urlProgressPercent, setUrlProgressPercent] = useState(0);
+  const compactingClipId = useExportStore((s) => s.compactingClipId);
+  const setCompactingClipId = useExportStore((s) => s.setCompactingClipId);
+  const ytBlockedInfo = useUiStore((s) => s.ytBlockedInfo);
+  const setYtBlockedInfo = useUiStore((s) => s.setYtBlockedInfo);
+  const connectorStatus = useUiStore((s) => s.connectorStatus);
+  const setConnectorStatus = useUiStore((s) => s.setConnectorStatus);
+  const connectorDownloading = useUiStore((s) => s.connectorDownloading);
+  const setConnectorDownloading = useUiStore((s) => s.setConnectorDownloading);
+  const connectorProgressPercent = useUiStore((s) => s.connectorProgressPercent);
+  const setConnectorProgressPercent = useUiStore((s) => s.setConnectorProgressPercent);
+  const connectorProgressLabel = useUiStore((s) => s.connectorProgressLabel);
+  const setConnectorProgressLabel = useUiStore((s) => s.setConnectorProgressLabel);
+  const connectorModalError = useUiStore((s) => s.connectorModalError);
+  const setConnectorModalError = useUiStore((s) => s.setConnectorModalError);
+  const urlStatusText = useUiStore((s) => s.urlStatusText);
+  const setUrlStatusText = useUiStore((s) => s.setUrlStatusText);
+  const urlProgressPercent = useUiStore((s) => s.urlProgressPercent);
+  const setUrlProgressPercent = useUiStore((s) => s.setUrlProgressPercent);
   const activeImportJobIdRef = useRef<string | null>(null);
   const importAbortRef = useRef<AbortController | null>(null);
   const importCanceledRef = useRef<boolean>(false);
   const quickFileInputRef = useRef<HTMLInputElement | null>(null);
-  const [schedulerTarget, setSchedulerTarget] = useState<{
-    projectId: string;
-    clipId: string;
-  } | null>(null);
+  const schedulerTarget = useUiStore((s) => s.schedulerTarget);
+  const setSchedulerTarget = useUiStore((s) => s.setSchedulerTarget);
 
-  const [editorExportState, setEditorExportState] = useState({
-    isExporting: false,
-    canExport: false,
-  });
+  const editorExportState = useExportStore((s) => s.editorExportState);
+  const setEditorExportState = useExportStore((s) => s.setEditorExportState);
   const editorRef = useRef<ClipEditorHandle | null>(null);
 
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
+  const toastMsg = useUiStore((s) => s.toastMsg);
+  const notify = useUiStore((s) => s.notify);
 
-  const [authSession, setAuthSession] = useState<Session | null>(null);
-  const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured);
-  const [approvalStatus, setApprovalStatus] = useState<AccountApprovalStatus | 'checking'>(
-    'checking'
-  );
-  const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>(
-    isSupabaseConfigured ? 'idle' : 'offline'
-  );
-  const [cloudSyncDetail, setCloudSyncDetail] = useState<string>('');
-  const [desktopUpdateState, setDesktopUpdateState] = useState<DesktopUpdateState | null>(null);
+  const authSession = useAuthStore((s) => s.authSession);
+  const authLoading = useAuthStore((s) => s.authLoading);
+  const approvalStatus = useAuthStore((s) => s.approvalStatus);
+  const setApprovalStatus = useAuthStore((s) => s.setApprovalStatus);
+  const cloudSyncStatus = useAuthStore((s) => s.cloudSyncStatus);
+  const setCloudSyncStatus = useAuthStore((s) => s.setCloudSyncStatus);
+  const cloudSyncDetail = useAuthStore((s) => s.cloudSyncDetail);
+  const setCloudSyncDetail = useAuthStore((s) => s.setCloudSyncDetail);
+  const desktopUpdateState = useUiStore((s) => s.desktopUpdateState);
 
-  const notify = useCallback((msg: string) => {
-    setToastMsg(msg);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToastMsg(null), 2800);
-  }, []);
+  const {
+    handleCheckForUpdates,
+    handleDownloadUpdate,
+    handleInstallUpdate,
+    handleOpenInstallerFolder,
+    handleOpenReleasePage,
+  } = useDesktopUpdates(notify);
 
-  useEffect(() => {
-    const bridge = window.shortStudioDesktop;
-    if (!bridge?.isDesktop) return;
-    let mounted = true;
-    bridge
-      .getUpdateState()
-      .then((state) => {
-        if (mounted) setDesktopUpdateState(state);
-      })
-      .catch(() => {});
-    const unsubscribe = bridge.onUpdateState((state) => {
-      if (mounted) setDesktopUpdateState(state);
-    });
-    return () => {
-      mounted = false;
-      unsubscribe();
-    };
-  }, []);
-
-  const handleCheckForUpdates = useCallback(() => {
-    const bridge = window.shortStudioDesktop;
-    if (!bridge?.isDesktop) return;
-    void bridge.checkForUpdates().then((state) => {
-      setDesktopUpdateState(state);
-      if (state.status === 'up-to-date') {
-        notify(`Ya tienes la última versión (v${state.currentVersion})`);
-      } else if (state.status === 'error' && state.error) {
-        notify(state.error);
-      }
-    });
-  }, [notify]);
-
-  const handleDownloadUpdate = useCallback(() => {
-    const bridge = window.shortStudioDesktop;
-    if (!bridge?.isDesktop) return;
-    void bridge.downloadUpdate();
-  }, []);
-
-  const handleInstallUpdate = useCallback(() => {
-    const bridge = window.shortStudioDesktop;
-    if (!bridge?.isDesktop) return;
-    void bridge.installUpdate().then((res) => {
-      if (!res.ok && res.error) notify(res.error);
-    });
-  }, [notify]);
-
-  const handleOpenInstallerFolder = useCallback(() => {
-    void window.shortStudioDesktop?.openInstallerFolder?.().then((res) => {
-      if (res && !res.ok && res.error) notify(res.error);
-    });
-  }, [notify]);
-
-  const handleOpenReleasePage = useCallback(() => {
-    void window.shortStudioDesktop?.openReleasePage();
-  }, []);
-
-  useEffect(() => {
-    if (!supabase || !isSupabaseConfigured) {
-      setAuthLoading(false);
-      return;
-    }
-
-    let mounted = true;
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (!mounted) return;
-        setAuthSession(data.session ?? null);
-        setAuthLoading(false);
-      })
-      .catch(() => {
-        if (mounted) setAuthLoading(false);
-      });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-      setAuthSession(session ?? null);
-    });
-
-    return () => {
-      mounted = false;
-      listener.subscription.unsubscribe();
-    };
-  }, []);
-
-  const handleSignOut = useCallback(async () => {
-    if (supabase) {
-      await supabase.auth.signOut().catch(() => {});
-    }
-    setAuthSession(null);
-    setApprovalStatus('checking');
-    notify('Sesión cerrada');
-  }, [notify]);
+  const { handleSignOut } = useAuthSession(notify);
 
   // Acceso controlado: comprobar si la cuenta está aprobada (profiles.approved)
   useEffect(() => {
@@ -315,7 +240,6 @@ export default function App() {
 
     return () => {
       mounted = false;
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
 
