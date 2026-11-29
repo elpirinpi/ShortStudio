@@ -10,3 +10,9 @@ No habilitar el registro público. Crear el usuario en Authentication → Users.
 - Revisar: `select user_id,kind,started_at,expires_at,suspended from studio_private.licenses;`
 
 La prueba solo se activa al comprobar la licencia con la sesión de ese usuario. Cambiar de PC no reinicia el plazo. Las reglas de nube comprueban titular y vigencia en cada operación. La administración no concede acceso automáticamente a cuentas históricas. Antes de publicar el cliente, asignar manualmente licencia a los usuarios autorizados; verificar en dos máquinas y preparar un destino real de invitaciones antes de enviar correos. Las versiones antiguas no incorporan el bloqueo local. No protege los archivos exportados ni sustituye las cuentas separadas del sistema operativo.
+
+## Panel de administración (ShortStudio Admin)
+
+El panel del propietario muestra un resumen con estadísticas (totales, activas, en prueba, por vencer en 7 días, vencidas, suspendidas y pendientes), permite buscar por correo, filtrar por estado, ordenar la tabla por correo, estado o vencimiento, ver el detalle de cada cuenta, exportar la lista a CSV y gestionar cada licencia: iniciar pruebas (2 horas, 1, 3 o 7 días, o duración personalizada), renovar por meses (1, 2, 3 o 6) y suspender o reactivar el acceso. Las licencias que vencen en 7 días o menos se marcan «por vencer» y un aviso en la parte superior lleva directo a ese filtro.
+
+Dos funciones del panel necesitan un script adicional, una sola vez, en el SQL Editor: `supabase/admin-panel.sql`. Es aditivo (no cambia ninguna función actual) y crea, protegidas por `studio_is_owner()`, las funciones para aprobar o revocar cuentas desde el panel y para extender licencias por días exactos (+30, +90, +365) o hasta una fecha concreta. Sin ese script, el panel funciona como antes y simplemente no muestra esos botones.
