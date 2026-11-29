@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import type { ChangeEvent } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { SubtitleCue } from '../../types/editor';
 import { exportSubtitlesToSRT, parseSRT, splitScriptToSubtitles } from '../../utils/srt';
 import type { EditorBag } from './editorBag';
@@ -14,7 +13,7 @@ type MediaFilesBag = EditorBag & {
 
 /** Carga de archivos del editor: vídeo, música de fondo, SRT, clip demo y atajos de teclado. */
 export function useEditorMediaFiles(bag: MediaFilesBag) {
-  const { applyAudioVolumes, bgmFileRef, bgmRef, bgmUrlRef, boundProjectSrcRef, currentTime, demoTimeRef, drawCurrentFrame, duration, durationRef, getCurrentPlayTime, hasBgmRef, hasMediaRef, isDemoRef, isPlayingRef, onNotify, pendingClipSeekRef, rawFaceKeyframesRef, resetTrimOnLoadRef, seekTo, setBgmName, setCurrentTime, setDuration, setHasBgm, setHasMedia, setIsDemo, setScriptModalOpen, setSelectedSubId, setSettings, setSubtitles, settings, standaloneFileRef, standaloneUrlRef, subtitles, togglePlay, videoRef, handleUndo, handleRedo, handleSetIn, handleSetOut } = bag;
+  const { applyAudioVolumes, bgmFileRef, bgmRef, bgmUrlRef, boundProjectSrcRef, demoTimeRef, drawCurrentFrame, duration, durationRef, getCurrentPlayTime, hasBgmRef, hasMediaRef, isDemoRef, isPlayingRef, onNotify, pendingClipSeekRef, rawFaceKeyframesRef, resetTrimOnLoadRef, seekTo, setBgmName, setCurrentTime, setDuration, setHasBgm, setHasMedia, setIsDemo, setScriptModalOpen, setSelectedSubId, setSettings, setSubtitles, settings, standaloneFileRef, standaloneUrlRef, subtitles, togglePlay, videoRef, handleUndo, handleRedo, handleSetIn, handleSetOut } = bag;
 
     useEffect(() => {
       const onKeyDown = (e: KeyboardEvent) => {

@@ -25,12 +25,7 @@ import {
 } from '../finishClip.ts';
 import { heavyRateLimiter } from '../middleware/rateLimit.ts';
 import { ProcessRunError, runProcess } from '../lib/processRunner.ts';
-import {
-  MAX_VIDEO_BYTES,
-  ensureFfmpeg,
-  fileHasAudioStream,
-  resolveFfprobePath,
-} from '../lib/runtime.ts';
+import { MAX_VIDEO_BYTES, ensureFfmpeg } from '../lib/runtime.ts';
 import { sanitizeDownloadFilename } from '../lib/youtube.ts';
 import { extractAudioPeaksFromFile } from './audioPeaks.ts';
 import { resolveLocalMediaPaths } from './localMedia.ts';

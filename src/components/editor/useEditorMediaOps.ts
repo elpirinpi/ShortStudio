@@ -12,7 +12,7 @@ type MediaOpsBag = EditorBag &
 
 /** Operaciones de medios del editor: ajustes, presets, seguimiento facial y transcripción. */
 export function useEditorMediaOps(bag: MediaOpsBag) {
-  const { audioProfileRef, duration, getCurrentPlayTime, hasMediaRef, isDemoRef, lastTranscriptRef, mediaUrl, onNotify, rawFaceKeyframesRef, seekTo, setFaceTrackProgress, setFaceTrackStatus, setSelectedSubId, setSettings, setShowFaceGuide, setSubtitles, setTrackingFaces, setTranscribeProgress, setTranscribeStatus, setTranscribing, settings, settingsRef, standaloneFileRef, subtitles, trackingFaces, transcribing, whisperModel, recomputeSilencesFromProfile } = bag;
+  const { audioProfileRef, duration, getCurrentPlayTime, hasMediaRef, isDemoRef, lastTranscriptRef, mediaUrl, onNotify, rawFaceKeyframesRef, seekTo, setFaceTrackProgress, setFaceTrackStatus, setSelectedSubId, setSettings, setShowFaceGuide, setSubtitles, setTrackingFaces, setTranscribeProgress, setTranscribeStatus, setTranscribing, settings, settingsRef, standaloneFileRef, trackingFaces, transcribing, whisperModel, recomputeSilencesFromProfile } = bag;
 
     const updateSetting = useCallback(
       <K extends keyof EditorSettings>(key: K, value: EditorSettings[K]) => {

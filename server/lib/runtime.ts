@@ -17,11 +17,8 @@ import { runProcess } from './processRunner.ts';
  */
 export const PORT = Number(process.env.PORT || 3000);
 export const MAX_VIDEO_BYTES = 450 * 1024 * 1024; // 450 MB safety cap
-// C1 (auditoría): la API local exige un token. Se acepta en la cabecera
-// X-ShortStudio-Token (mismo nombre que ya usa el conector de Windows) o
-// en la cookie que el propio servidor entrega al servir el frontend.
-const API_TOKEN_HEADER = 'x-shortstudio-token';
-const API_TOKEN_COOKIE = 'shortstudio_api_token';
+// C1 (auditoría): la API local exige un token; la cabecera y la cookie se
+// definen en server/middleware/auth.ts (única fuente de verdad).
 export const IS_WINDOWS = process.platform === 'win32';
 const YTDLP_RELEASE_URL = IS_WINDOWS
   ? 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'

@@ -21,7 +21,7 @@ function getSupportedMimeType(): string {
 
 /** Exportación del clip: render offline/canvas, FFmpeg del servidor y flujo de opciones. */
 export function useEditorExport(bag: EditorBag) {
-  const { activeProject, audioCtxRef, audioDestRef, bgmFileRef, bgmRef, bgmUrlRef, canvasRef, currentTime, demoTimeRef, drawCurrentFrame, duration, exportCanceledRef, exportFormat, exportSignalRef, exportWatchdogRef, getCurrentPlayTime, hasBgm, hasBgmRef, hasMediaRef, initAudio, isDemo, isDemoRef, isExportingRef, mediaRecorderRef, mediaUrl, onNotify, setExportOptionsOpen, setExportProgress, setExportStatus, setIsExporting, settings, settingsRef, speakerGainRef, standaloneFileRef, subtitles, subtitlesRef, togglePlay, videoRef } = bag;
+  const { activeProject, audioCtxRef, audioDestRef, bgmFileRef, bgmRef, bgmUrlRef, canvasRef, demoTimeRef, drawCurrentFrame, exportCanceledRef, exportFormat, exportSignalRef, exportWatchdogRef, getCurrentPlayTime, hasBgmRef, hasMediaRef, initAudio, isDemoRef, isExportingRef, mediaRecorderRef, mediaUrl, onNotify, setExportOptionsOpen, setExportProgress, setExportStatus, setIsExporting, settings, settingsRef, speakerGainRef, standaloneFileRef, subtitlesRef, togglePlay, videoRef } = bag;
 
     const cleanupAfterExport = useCallback(() => {
       if (exportWatchdogRef.current) {

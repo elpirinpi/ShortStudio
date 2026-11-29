@@ -1,6 +1,5 @@
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import type { ChildProcess } from 'node:child_process';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +12,6 @@ import {
   IOS_UA,
   IS_WINDOWS,
   MAX_VIDEO_BYTES,
-  downloadToFile,
   ensureDenoOnWindows,
   ensureFfmpeg,
   ensureYtDlp,
@@ -839,6 +837,7 @@ export async function fetchDirectOrYtDlpProxy(
 
 export function sanitizeDownloadFilename(rawTitle: string): string {
   const cleaned = String(rawTitle || 'ShortStudio_Video')
+    // eslint-disable-next-line no-control-regex -- se eliminan caracteres de control a propósito
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()

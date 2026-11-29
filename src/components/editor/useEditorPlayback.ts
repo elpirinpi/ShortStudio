@@ -6,7 +6,7 @@ import type { EditorBagCore } from './editorBag';
 
 /** Reproducción del editor: dibujo del fotograma, mezcla de audio WebAudio, seek y play/pausa. */
 export function useEditorPlayback(bag: EditorBagCore) {
-  const { activeClipId, activeProject, audioCtxRef, audioDestRef, bgmGainRef, bgmRef, blurCanvasRef, blurCtxRef, boundProjectSrcRef, canvasRef, currentClip, currentTime, demoTimeRef, duration, durationRef, hasBgm, hasBgmRef, hasMedia, hasMediaRef, hydratedKeyRef, isDemo, isDemoRef, isExporting, isExportingRef, isPlaying, isPlayingRef, lastDrawnVideoTimeRef, lastFrameTsRef, lastUiTimeUpdateRef, loop, loopRef, mediaUrl, onNotify, onSaveClipEdits, pendingClipSeekRef, rawFaceKeyframesRef, resetTrimOnLoadRef, setCurrentTime, setDuration, setHasMedia, setIsDemo, setIsPlaying, setSelectedSubId, setSettings, setSubtitles, settings, settingsRef, skipNextAutosaveRef, speakerGainRef, subtitles, subtitlesRef, videoGainRef, videoRef } = bag;
+  const { activeProject, audioCtxRef, audioDestRef, bgmGainRef, bgmRef, blurCanvasRef, blurCtxRef, boundProjectSrcRef, canvasRef, currentClip, demoTimeRef, durationRef, hasBgm, hasBgmRef, hasMedia, hasMediaRef, hydratedKeyRef, isDemo, isDemoRef, isExporting, isExportingRef, isPlaying, isPlayingRef, lastDrawnVideoTimeRef, lastFrameTsRef, lastUiTimeUpdateRef, loopRef, mediaUrl, onNotify, onSaveClipEdits, pendingClipSeekRef, rawFaceKeyframesRef, resetTrimOnLoadRef, setCurrentTime, setDuration, setHasMedia, setIsDemo, setIsPlaying, setSelectedSubId, setSettings, setSubtitles, settings, settingsRef, skipNextAutosaveRef, speakerGainRef, subtitles, subtitlesRef, videoGainRef, videoRef } = bag;
 
     const getBlurResources = useCallback(() => {
       if (!blurCanvasRef.current) {

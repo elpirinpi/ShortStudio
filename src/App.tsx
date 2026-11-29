@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import type { Session } from '@supabase/supabase-js';
 import { Clock3, LogOut } from 'lucide-react';
 import { ClipEditorHandle, ClipEditorWorkspace } from './components/ClipEditorWorkspace';
-import { CreatePage, StagedMediaInfo } from './components/CreatePage';
+import { CreatePage } from './components/CreatePage';
 import { LoginScreen } from './components/LoginScreen';
-import { BatchExportModal, BatchExportSummary } from './components/Modals';
+import { BatchExportModal } from './components/Modals';
 import { ManualClipModal } from './components/ManualClipModal';
 import { ProjectsPage } from './components/ProjectsPage';
 import { RecordModal } from './components/RecordModal';
@@ -14,10 +13,7 @@ import { SettingsPage } from './components/SettingsPage';
 import { TopNav } from './components/TopNav';
 import { UpdateBanner } from './components/UpdateBanner';
 import { YouTubeImportModal } from './components/YouTubeImportModal';
-import { DesktopUpdateState } from './types/desktop';
 import {
-  AccountApprovalStatus,
-  CloudSyncStatus,
   checkCloudSyncHealth,
   deleteCloudProject,
   deleteCloudScheduledPost,
@@ -26,7 +22,6 @@ import {
   fetchCloudProjects,
   fetchCloudScheduledPosts,
   isSupabaseConfigured,
-  supabase,
   upsertCloudAppSettings,
   upsertCloudProject,
   upsertCloudScheduledPost,
@@ -34,9 +29,7 @@ import {
 import {
   AiEngineMode,
   AppSettings,
-  AppView,
   ClipProject,
-  DEFAULT_APP_SETTINGS,
   EditorSettings,
   ProjectConfig,
   ScheduledPost,
@@ -66,7 +59,6 @@ import {
   transcriptToSubtitles,
 } from './utils/localAi';
 import {
-  ConnectorStatus,
   downloadViaWindowsConnector,
   downloadWindowsConnectorLauncher,
   ensureConnectorToken,
@@ -79,7 +71,7 @@ import {
   computeSpeechSegmentsFromEnergy,
   getEffectiveOutputDuration,
 } from './utils/clipTiming';
-import { BatchExportProgress, exportClipsBatch } from './utils/offlineExporter';
+import { exportClipsBatch } from './utils/offlineExporter';
 
 import { buildConfigFromSettings, useProjectStore } from './stores/projectStore';
 import { useUiStore } from './stores/uiStore';
