@@ -9,6 +9,9 @@
 --      licencia», como si nunca se le hubiera dado).
 --   4. Dar otra prueba a una cuenta que ya tuvo una (la prueba normal
 --      del panel solo sirve para cuentas que nunca han tenido nada).
+--   5. Ver las cuentas recién registradas pendientes de aprobación
+--      CON su correo, para aprobarlas desde el panel aunque todavía
+--      no tengan ninguna licencia (registro con aprobación).
 --
 -- Es ADITIVO: no modifica ni reemplaza ninguna función o tabla actual
 -- (studio_is_owner, studio_panel_accounts, studio_panel_change y
@@ -56,6 +59,30 @@ BEGIN
   RETURN QUERY
     SELECT p.id, p.approved, p.created_at
     FROM public.profiles p;
+END;
+$$;
+
+-- Cuentas pendientes de aprobación CON correo: las que se registraron
+-- solas (approved = false en public.profiles). La señal de extras
+-- (studio_panel_accounts_extra) no devuelve el correo y la lista base
+-- de licencias puede no incluir a quien aún no tiene licencia, así
+-- que el panel usa esta función para mostrarlas y poder aprobarlas
+-- con studio_panel_set_approved.
+CREATE OR REPLACE FUNCTION public.studio_panel_pending_accounts()
+RETURNS TABLE (account_id UUID, email TEXT, created_at TIMESTAMPTZ)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT public.studio_is_owner() THEN
+    RAISE EXCEPTION 'forbidden';
+  END IF;
+  RETURN QUERY
+    SELECT p.id, p.email, p.created_at
+    FROM public.profiles p
+    WHERE p.approved = false
+    ORDER BY p.created_at ASC;
 END;
 $$;
 
@@ -223,6 +250,8 @@ $$;
 -- a todo el mundo por defecto.
 REVOKE EXECUTE ON FUNCTION public.studio_panel_accounts_extra() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.studio_panel_accounts_extra() TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.studio_panel_pending_accounts() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.studio_panel_pending_accounts() TO authenticated;
 REVOKE EXECUTE ON FUNCTION public.studio_panel_set_approved(UUID, BOOLEAN) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.studio_panel_set_approved(UUID, BOOLEAN) TO authenticated;
 REVOKE EXECUTE ON FUNCTION public.studio_panel_extend(UUID, UUID, INTEGER) FROM PUBLIC;
