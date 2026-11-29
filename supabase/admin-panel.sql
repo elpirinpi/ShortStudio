@@ -1,20 +1,26 @@
 -- ============================================================
 -- Funciones extra del panel de administración (OwnerPanel v2)
 -- ============================================================
--- OPCIONAL pero necesario para dos funciones nuevas del panel:
+-- OPCIONAL pero necesario para las funciones avanzadas del panel:
 --   1. Aprobar o revocar cuentas desde el panel (sin abrir el SQL Editor).
 --   2. Extender licencias por días exactos (+30/+90/+365) o hasta una
 --      fecha concreta, además de la renovación por meses que ya existe.
+--   3. Quitar una licencia por completo (dejar la cuenta «Sin
+--      licencia», como si nunca se le hubiera dado).
+--   4. Dar otra prueba a una cuenta que ya tuvo una (la prueba normal
+--      del panel solo sirve para cuentas que nunca han tenido nada).
 --
 -- Es ADITIVO: no modifica ni reemplaza ninguna función o tabla actual
 -- (studio_is_owner, studio_panel_accounts, studio_panel_change y
 -- studio_private.licenses quedan como están). Solo crea una tabla
--- pequeña de idempotencia y tres funciones nuevas, todas protegidas
+-- pequeña de idempotencia y las funciones nuevas, todas protegidas
 -- con studio_is_owner(): si quien llama no es el propietario, fallan.
 --
 -- El panel detecta si estas funciones existen: si no se ha ejecutado
 -- este script, el panel funciona como antes y simplemente no muestra
--- los botones nuevos. Ejecutarlo una sola vez en el SQL Editor.
+-- los botones nuevos. Ejecutarlo una sola vez en el SQL Editor. El
+-- script es idempotente: si ya ejecutaste una versión anterior,
+-- vuelve a ejecutarlo entero para activar las funciones nuevas.
 
 -- Idempotencia de la extensión por días: cada request_id se aplica
 -- como máximo una vez, igual que hace studio_panel_change.
@@ -105,6 +111,72 @@ BEGIN
 END;
 $$;
 
+-- Quita la licencia por completo: borra la fila de la licencia y la
+-- cuenta vuelve al estado «Sin licencia» (none), como si nunca se le
+-- hubiera dado. Es distinto de suspender (la suspensión conserva la
+-- licencia y su vencimiento). Sirve para deshacer una licencia dada
+-- por error. Idempotente por request_id, como las demás acciones.
+CREATE OR REPLACE FUNCTION public.studio_panel_revoke_license(
+  request_id UUID,
+  target UUID
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = studio_private, public
+AS $$
+BEGIN
+  IF NOT public.studio_is_owner() THEN
+    RAISE EXCEPTION 'forbidden';
+  END IF;
+
+  INSERT INTO studio_private.panel_action_requests (request_id)
+  VALUES (request_id)
+  ON CONFLICT (request_id) DO NOTHING;
+  IF NOT FOUND THEN
+    RETURN; -- esta petición ya se aplicó (reintento del panel)
+  END IF;
+
+  DELETE FROM studio_private.licenses WHERE user_id = target;
+END;
+$$;
+
+-- Da una prueba nueva a una cuenta que ya tiene o tuvo licencia o
+-- prueba. Primero borra la licencia actual (sea cual sea su estado)
+-- y después concede la prueba con la misma función documentada de
+-- siempre (studio_private.give_trial), así la prueba nueva empieza a
+-- contar desde el primer acceso, igual que la primera. Idempotente
+-- por request_id.
+CREATE OR REPLACE FUNCTION public.studio_panel_grant_trial(
+  request_id UUID,
+  target UUID,
+  minutes INTEGER
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = studio_private, public
+AS $$
+BEGIN
+  IF NOT public.studio_is_owner() THEN
+    RAISE EXCEPTION 'forbidden';
+  END IF;
+  IF minutes IS NULL OR minutes < 1 OR minutes > 525600 THEN
+    RAISE EXCEPTION 'invalid minutes';
+  END IF;
+
+  INSERT INTO studio_private.panel_action_requests (request_id)
+  VALUES (request_id)
+  ON CONFLICT (request_id) DO NOTHING;
+  IF NOT FOUND THEN
+    RETURN; -- esta petición ya se aplicó (reintento del panel)
+  END IF;
+
+  DELETE FROM studio_private.licenses WHERE user_id = target;
+  PERFORM studio_private.give_trial(target, make_interval(mins => minutes));
+END;
+$$;
+
 -- Solo usuarios con sesión pueden intentar llamarlas (y dentro ya se
 -- exige ser el propietario). Sin esto, Postgres concede la ejecución
 -- a todo el mundo por defecto.
@@ -114,3 +186,7 @@ REVOKE EXECUTE ON FUNCTION public.studio_panel_set_approved(UUID, BOOLEAN) FROM 
 GRANT EXECUTE ON FUNCTION public.studio_panel_set_approved(UUID, BOOLEAN) TO authenticated;
 REVOKE EXECUTE ON FUNCTION public.studio_panel_extend(UUID, UUID, INTEGER) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.studio_panel_extend(UUID, UUID, INTEGER) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.studio_panel_revoke_license(UUID, UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.studio_panel_revoke_license(UUID, UUID) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.studio_panel_grant_trial(UUID, UUID, INTEGER) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.studio_panel_grant_trial(UUID, UUID, INTEGER) TO authenticated;

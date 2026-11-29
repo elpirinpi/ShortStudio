@@ -2,8 +2,10 @@ import { useState } from 'react';
 import {
   STATE_BADGE,
   badgeKey,
+  canRevokeLicense,
   formatDate,
   formatDateTime,
+  isRepeatTrial,
   remainingLabel,
   visibleStateLabel,
   type Account,
@@ -27,6 +29,10 @@ interface Props {
   onExtend: (days: number, description: string) => Promise<void>;
   /** Aprobar o revocar la aprobación de la cuenta (SQL opcional). */
   onSetApproved: (approved: boolean) => Promise<void>;
+  /** Dar otra prueba a una cuenta que ya tuvo una (RPC studio_panel_grant_trial, SQL opcional). */
+  onGrantTrial: (minutes: number, description: string) => Promise<void>;
+  /** Quitar la licencia por completo (RPC studio_panel_revoke_license, SQL opcional). */
+  onRevoke: () => Promise<void>;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -40,6 +46,8 @@ export function AccountDetail({
   onChange,
   onExtend,
   onSetApproved,
+  onGrantTrial,
+  onRevoke,
 }: Props) {
   const [qty, setQty] = useState('3');
   const [unit, setUnit] = useState(1440); // por defecto: días
@@ -64,6 +72,20 @@ export function AccountDetail({
       extendDays = Math.ceil((end.getTime() - base) / DAY_MS);
     }
   }
+
+  // La prueba está siempre disponible: para una cuenta sin licencia es su
+  // primera prueba (RPC base studio_panel_change); para una que ya tuvo
+  // una, es una repetición que sustituye a la licencia actual y necesita
+  // el RPC extra del SQL opcional.
+  const repeatTrial = isRepeatTrial(account);
+  const trialNeedsSql = repeatTrial && !extrasAvailable;
+  const giveTrial = (mins: number, label: string) =>
+    repeatTrial
+      ? onGrantTrial(
+          mins,
+          `¿Dar otra prueba de ${label} desde el primer acceso? Sustituye a la licencia actual de la cuenta.`,
+        )
+      : onChange('trial', mins, `¿Dar una prueba de ${label} desde el primer acceso?`);
 
   return (
     <div
@@ -166,61 +188,76 @@ export function AccountDetail({
             </section>
           )}
 
-          {account.state === 'none' && (
-            <section className="space-y-3 rounded-xl border border-slate-700 p-4">
-              <h3 className="font-semibold">Iniciar prueba</h3>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={chip} onClick={() => void onChange('trial', 120, '¿Dar una prueba de 2 horas desde el primer acceso?')}>
-                  2 horas
-                </button>
-                <button type="button" className={chip} onClick={() => void onChange('trial', 1440, '¿Dar una prueba de 1 día desde el primer acceso?')}>
-                  1 día
-                </button>
-                <button type="button" className={chip} onClick={() => void onChange('trial', 4320, '¿Dar una prueba de 3 días desde el primer acceso?')}>
-                  3 días
-                </button>
-                <button type="button" className={chip} onClick={() => void onChange('trial', 10080, '¿Dar una prueba de 7 días desde el primer acceso?')}>
-                  7 días
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <label>
-                  Duración{' '}
-                  <input
-                    className={`${control} w-20`}
-                    type="number"
-                    min={1}
-                    value={qty}
-                    onChange={(e) => setQty(e.target.value)}
-                  />
-                </label>
-                <select
-                  aria-label="Unidad de la prueba"
-                  className={control}
-                  value={unit}
-                  onChange={(e) => setUnit(Number(e.target.value))}
-                >
-                  <option value={1}>minutos</option>
-                  <option value={60}>horas</option>
-                  <option value={1440}>días</option>
-                </select>
-                <button
-                  type="button"
-                  className={control}
-                  disabled={!trialValid}
-                  onClick={() =>
-                    void onChange(
-                      'trial',
-                      minutes,
-                      `¿Dar una prueba de ${qty} ${unit === 1 ? 'minutos' : unit === 60 ? 'horas' : 'días'} desde el primer acceso?`,
-                    )
-                  }
-                >
-                  Dar prueba personalizada
-                </button>
-              </div>
-            </section>
-          )}
+          <section className="space-y-3 rounded-xl border border-slate-700 p-4">
+            <h3 className="font-semibold">
+              {repeatTrial ? 'Dar otra prueba' : 'Iniciar prueba'}
+            </h3>
+            {trialNeedsSql ? (
+              <p className="text-sm text-slate-400">
+                Esta cuenta ya tuvo una licencia o prueba. Darle otra prueba se
+                activa ejecutando una vez <code>supabase/admin-panel.sql</code>{' '}
+                en el SQL Editor de Supabase.
+              </p>
+            ) : (
+              <>
+                {repeatTrial && (
+                  <p className="text-sm text-slate-300">
+                    La nueva prueba sustituye a la licencia actual y empieza a
+                    contar desde el primer acceso, como la primera vez.
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={chip} onClick={() => void giveTrial(120, '2 horas')}>
+                    2 horas
+                  </button>
+                  <button type="button" className={chip} onClick={() => void giveTrial(1440, '1 día')}>
+                    1 día
+                  </button>
+                  <button type="button" className={chip} onClick={() => void giveTrial(4320, '3 días')}>
+                    3 días
+                  </button>
+                  <button type="button" className={chip} onClick={() => void giveTrial(10080, '7 días')}>
+                    7 días
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label>
+                    Duración{' '}
+                    <input
+                      className={`${control} w-20`}
+                      type="number"
+                      min={1}
+                      value={qty}
+                      onChange={(e) => setQty(e.target.value)}
+                    />
+                  </label>
+                  <select
+                    aria-label="Unidad de la prueba"
+                    className={control}
+                    value={unit}
+                    onChange={(e) => setUnit(Number(e.target.value))}
+                  >
+                    <option value={1}>minutos</option>
+                    <option value={60}>horas</option>
+                    <option value={1440}>días</option>
+                  </select>
+                  <button
+                    type="button"
+                    className={control}
+                    disabled={!trialValid}
+                    onClick={() =>
+                      void giveTrial(
+                        minutes,
+                        `${qty} ${unit === 1 ? 'minutos' : unit === 60 ? 'horas' : 'días'}`,
+                      )
+                    }
+                  >
+                    Dar prueba personalizada
+                  </button>
+                </div>
+              </>
+            )}
+          </section>
 
           <section className="space-y-3 rounded-xl border border-slate-700 p-4">
             <h3 className="font-semibold">Renovar o extender la licencia</h3>
@@ -323,6 +360,33 @@ export function AccountDetail({
                   ? 'Quitar suspensión'
                   : 'Suspender acceso'}
               </button>
+            </section>
+          )}
+
+          {canRevokeLicense(account) && (
+            <section className="space-y-2 rounded-xl border border-rose-500/40 bg-rose-500/5 p-4">
+              <h3 className="font-semibold text-rose-200">Quitar licencia</h3>
+              <p className="text-sm text-slate-300">
+                Elimina la licencia por completo: la cuenta quedará «Sin
+                licencia», como si nunca se le hubiera dado. Úsalo si la diste
+                por error. Es distinto de suspender: suspender bloquea el
+                acceso pero conserva la licencia y su vencimiento.
+              </p>
+              {extrasAvailable ? (
+                <button
+                  type="button"
+                  className="rounded bg-rose-700 border border-rose-500 px-3 py-2 text-white disabled:opacity-50 hover:bg-rose-600"
+                  onClick={() => void onRevoke()}
+                >
+                  Revocar licencia
+                </button>
+              ) : (
+                <p className="text-sm text-slate-400">
+                  Quitar una licencia se activa ejecutando una vez{' '}
+                  <code>supabase/admin-panel.sql</code> en el SQL Editor de
+                  Supabase.
+                </p>
+              )}
             </section>
           )}
         </fieldset>
