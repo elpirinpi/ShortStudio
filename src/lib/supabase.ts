@@ -267,7 +267,12 @@ export async function fetchCloudAppSettings(userId: string): Promise<AppSettings
       .eq('user_id', userId)
       .maybeSingle();
     if (error || !data?.data) return null;
-    return data.data as AppSettings;
+    const cloud = data.data as AppSettings;
+    // Copias antiguas en la nube pueden incluir youtubeCookie: es una
+    // credencial personal que solo vive en local, así que se descarta al
+    // bajar para que al fusionar no sobrescriba ni reintroduzca la local.
+    const { youtubeCookie: _omitCookie, ...rest } = cloud;
+    return rest;
   } catch {
     return null;
   }
@@ -279,8 +284,10 @@ export async function upsertCloudAppSettings(
 ): Promise<void> {
   if (!supabase) return;
   try {
-    // Never sync ephemeral local PC connector tokens across different machines
-    const { localConnectorToken: _omit, ...syncable } = settings;
+    // Nunca sincronizar a la nube credenciales que solo deben vivir en local:
+    // el token del conector es efímero por máquina y la cookie de YouTube es
+    // una credencial personal de la usuaria.
+    const { localConnectorToken: _omitToken, youtubeCookie: _omitCookie, ...syncable } = settings;
     await supabase.from('shortstudio_settings').upsert({
       user_id: userId,
       data: syncable,

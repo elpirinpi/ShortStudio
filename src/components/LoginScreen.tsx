@@ -45,9 +45,10 @@ export function LoginScreen() {
   const [rememberMe, setRememberMe] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(REMEMBER_FLAG_KEY);
-      if (saved === 'false') return false;
       if (saved === 'true') return true;
-      return Boolean(window.shortStudioDesktop?.isDesktop);
+      // Por defecto NO se recuerdan las credenciales: la opción solo queda
+      // activada si la usuaria la marcó explícitamente en una sesión anterior.
+      return false;
     } catch {
       return false;
     }
