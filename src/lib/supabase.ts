@@ -91,6 +91,47 @@ export function translateSupabaseError(message: string): string {
   return message;
 }
 
+export type AccountApprovalStatus = 'approved' | 'pending' | 'unknown';
+
+/**
+ * Acceso controlado: comprueba si la cuenta del usuario está aprobada
+ * en la tabla public.profiles (campo approved).
+ *
+ * - 'approved': el perfil existe y approved = true.
+ * - 'pending': el perfil existe con approved = false, o aún no existe
+ *   perfil para el usuario (la app debe bloquear el acceso).
+ * - 'unknown': no se pudo comprobar (p. ej. la tabla profiles todavía
+ *   no existe porque no se ha ejecutado la versión actual de
+ *   supabase/schema.sql). En ese caso la app NO bloquea, para no dejar
+ *   fuera a nadie por un schema sin aplicar.
+ */
+export async function fetchAccountApproval(userId: string): Promise<AccountApprovalStatus> {
+  if (!supabase) return 'unknown';
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('approved')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error) {
+      const msg = (error.message || '').toLowerCase();
+      if (
+        error.code === '42P01' ||
+        error.code === 'PGRST205' ||
+        msg.includes('does not exist') ||
+        msg.includes('could not find the table')
+      ) {
+        return 'unknown';
+      }
+      return 'unknown';
+    }
+    if (!data) return 'pending';
+    return data.approved ? 'approved' : 'pending';
+  } catch {
+    return 'unknown';
+  }
+}
+
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'tables-missing' | 'error' | 'offline';
 
 export async function checkCloudSyncHealth(

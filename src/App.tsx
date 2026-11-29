@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { Clock3, LogOut } from 'lucide-react';
 import { ClipEditorHandle, ClipEditorWorkspace } from './components/ClipEditorWorkspace';
 import { CreatePage, StagedMediaInfo } from './components/CreatePage';
 import { LoginScreen } from './components/LoginScreen';
@@ -15,10 +16,12 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { YouTubeImportModal } from './components/YouTubeImportModal';
 import { DesktopUpdateState } from './types/desktop';
 import {
+  AccountApprovalStatus,
   CloudSyncStatus,
   checkCloudSyncHealth,
   deleteCloudProject,
   deleteCloudScheduledPost,
+  fetchAccountApproval,
   fetchCloudAppSettings,
   fetchCloudProjects,
   fetchCloudScheduledPosts,
@@ -154,6 +157,9 @@ export default function App() {
 
   const [authSession, setAuthSession] = useState<Session | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured);
+  const [approvalStatus, setApprovalStatus] = useState<AccountApprovalStatus | 'checking'>(
+    'checking'
+  );
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>(
     isSupabaseConfigured ? 'idle' : 'offline'
   );
@@ -256,8 +262,32 @@ export default function App() {
       await supabase.auth.signOut().catch(() => {});
     }
     setAuthSession(null);
+    setApprovalStatus('checking');
     notify('Sesión cerrada');
   }, [notify]);
+
+  // Acceso controlado: comprobar si la cuenta está aprobada (profiles.approved)
+  useEffect(() => {
+    const userId = authSession?.user?.id;
+    if (!userId || !isSupabaseConfigured) {
+      setApprovalStatus('checking');
+      return;
+    }
+
+    let canceled = false;
+    setApprovalStatus('checking');
+    fetchAccountApproval(userId)
+      .then((status) => {
+        if (!canceled) setApprovalStatus(status);
+      })
+      .catch(() => {
+        if (!canceled) setApprovalStatus('unknown');
+      });
+
+    return () => {
+      canceled = true;
+    };
+  }, [authSession?.user?.id]);
 
   // Load initial IndexedDB state
   useEffect(() => {
@@ -294,6 +324,13 @@ export default function App() {
     const userId = authSession?.user?.id;
     if (!userId || !isSupabaseConfigured) {
       setCloudSyncStatus(isSupabaseConfigured ? 'idle' : 'offline');
+      return;
+    }
+
+    // Sin aprobación no se sincroniza nada con la nube
+    if (approvalStatus === 'pending') {
+      setCloudSyncStatus('idle');
+      setCloudSyncDetail('');
       return;
     }
 
@@ -363,7 +400,7 @@ export default function App() {
     return () => {
       canceled = true;
     };
-  }, [authSession?.user?.id]);
+  }, [authSession?.user?.id, approvalStatus]);
 
   const connectorToken = useMemo(
     () => appSettings.localConnectorToken || generateConnectorToken(),
@@ -1628,6 +1665,54 @@ export default function App() {
         />
         <div className="flex-1 flex flex-col">
           <LoginScreen />
+        </div>
+      </div>
+    );
+  }
+
+  if (approvalStatus === 'checking') {
+    return (
+      <div className="h-screen w-screen bg-[#0b0d12] text-slate-300 flex items-center justify-center text-xs">
+        Verificando aprobación de la cuenta...
+      </div>
+    );
+  }
+
+  if (approvalStatus === 'pending') {
+    return (
+      <div className="min-h-screen w-screen bg-[#0b0d12] text-slate-100 flex items-center justify-center p-6">
+        <div className="w-full max-w-md bg-[#12151c] border border-white/[0.07] rounded-2xl p-7 sm:p-9 shadow-2xl space-y-5 text-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-amber-500/12 flex items-center justify-center">
+              <Clock3 className="w-5 h-5 text-amber-400" />
+            </div>
+            <h1 className="text-xl font-bold tracking-tight text-white">
+              Cuenta pendiente de aprobación
+            </h1>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-400">
+            Tu cuenta
+            {authSession.user.email ? (
+              <>
+                {' '}
+                (<span className="text-slate-200">{authSession.user.email}</span>)
+              </>
+            ) : (
+              ''
+            )}{' '}
+            todavía no ha sido aprobada, por lo que aún no puedes acceder a
+            KellyClipAi Studio. El acceso es controlado: las cuentas las crea y
+            aprueba la administración manualmente. Cuando tu cuenta sea
+            aprobada, podrás entrar con el mismo correo y contraseña.
+          </p>
+          <button
+            type="button"
+            onClick={() => void handleSignOut()}
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Cerrar sesión</span>
+          </button>
         </div>
       </div>
     );
