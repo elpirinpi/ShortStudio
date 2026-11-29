@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/*
+ * Fuentes de clases explícitas: la detección automática de Tailwind v4
+ * depende de la raíz del build. El editor compila con raíz en el repo y ve
+ * todo src/, pero la app Admin compila con raíz en admin/ y sus componentes
+ * (OwnerPanel, LoginScreen, …) viven aquí, en src/. Sin esta línea, el CSS
+ * del Admin salía sin las utilidades del panel y se veía sin estilos.
+ * La ruta es relativa a este archivo, así que vale para ambos builds.
+ */
+@source "./";
+
 @layer base {
   :root {
     color-scheme: dark;
