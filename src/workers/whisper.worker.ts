@@ -1,113 +1,51 @@
 import { pipeline, env } from '@huggingface/transformers';
+import { timedRecognition, type Recognition } from '../utils/whisperResult';
 
-// Ensure local browser cache is used and never looks for local server files
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 
-type WorkerRequest = {
-  type: 'transcribe';
-  audio: Float32Array;
-  modelId: string;
-  language: string;
-};
-
-type AsrChunk = {
-  timestamp: [number, number | null];
-  text: string;
-};
-
-type AsrOutput = {
-  text: string;
-  chunks?: AsrChunk[];
-};
-
-let cachedPipeline:
-  | ((audio: Float32Array, options?: Record<string, unknown>) => Promise<AsrOutput>)
-  | null = null;
+type Request = { type: 'transcribe'; audio: Float32Array; modelId: string; language: string };
+type Recognizer = (audio: Float32Array, options: Record<string, unknown>) => Promise<Recognition>;
+let cachedPipeline: Recognizer | null = null;
 let cachedModelId = '';
 
-self.addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
-  const { type, audio, modelId, language } = event.data;
-  if (type !== 'transcribe') return;
-
+self.addEventListener('message', async ({ data }: MessageEvent<Request>) => {
+  if (data.type !== 'transcribe') return;
+  const { audio, modelId, language } = data;
   try {
     if (!cachedPipeline || cachedModelId !== modelId) {
-      self.postMessage({
-        type: 'status',
-        message: `Cargando modelo Whisper ${modelId.replace('Xenova/', '')} en caché local...`,
-      });
-
-      const asr = await pipeline('automatic-speech-recognition', modelId, {
-        dtype: 'q8',
-        device: 'wasm',
-        progress_callback: (info: { status?: string; progress?: number; file?: string }) => {
+      self.postMessage({ type: 'status', message: `Cargando Whisper ${modelId}…` });
+      const recognizer = await pipeline('automatic-speech-recognition', modelId, {
+        dtype: 'q8', device: 'wasm',
+        progress_callback: (info: { status?: string; progress?: number }) => {
           if (info.status === 'progress' && typeof info.progress === 'number') {
-            self.postMessage({
-              type: 'progress',
-              progress: Math.round(info.progress),
-              message: `Descargando Whisper local (${Math.round(info.progress)}%)...`,
-            });
+            const progress = Math.round(info.progress);
+            self.postMessage({ type: 'progress', progress, message: `Descargando Whisper (${progress}%)…` });
           }
         },
       });
-
-      cachedPipeline = asr as unknown as (
-        audio: Float32Array,
-        options?: Record<string, unknown>
-      ) => Promise<AsrOutput>;
+      cachedPipeline = recognizer as unknown as Recognizer;
       cachedModelId = modelId;
     }
-
-    self.postMessage({
-      type: 'status',
-      message: 'Transcribiendo voz localmente con Whisper...',
-    });
-
-    const baseOptions: Record<string, unknown> = {
-      chunk_length_s: 30,
-      stride_length_s: 5,
-      task: 'transcribe',
-    };
-    if (language && language !== 'auto') {
-      baseOptions.language = language;
-    }
-
-    let result: AsrOutput;
+    self.postMessage({ type: 'status', message: 'Transcribiendo voz localmente con Whisper…' });
+    const options = { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe', do_sample: false,
+      ...(language && language !== 'auto' ? { language } : {}) };
+    let result: Recognition;
     try {
-      result = await cachedPipeline(audio, {
-        ...baseOptions,
-        return_timestamps: 'word',
-      });
+      result = await cachedPipeline(audio, { ...options, return_timestamps: 'word' });
     } catch {
-      // Fallback to phrase/segment timestamps which all Whisper ONNX models support reliably
-      result = await cachedPipeline(audio, {
-        ...baseOptions,
-        return_timestamps: true,
-      });
+      result = await cachedPipeline(audio, { ...options, return_timestamps: true });
+      self.postMessage({ type: 'result', ...timedRecognition(result, audio.length / 16000) });
+      return;
     }
-
-    // If word timestamps returned empty chunks despite text, retry with segment timestamps
-    if ((!result.chunks || result.chunks.length === 0) && result.text?.trim()) {
+    if (!result.chunks?.length && result.text.trim()) {
       try {
-        const segResult = await cachedPipeline(audio, {
-          ...baseOptions,
-          return_timestamps: true,
-        });
-        if (segResult.chunks && segResult.chunks.length > 0) {
-          result = segResult;
-        }
-      } catch {
-        // Keep original text result
-      }
+        const segmented = await cachedPipeline(audio, { ...options, return_timestamps: true });
+        if (segmented.chunks?.some(c => c.text.trim())) result = segmented;
+      } catch { /* Keep recognized text even if alignment is unavailable. */ }
     }
-
-    self.postMessage({
-      type: 'result',
-      text: result.text || '',
-      chunks: result.chunks || [],
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Error ejecutando Whisper local';
-    self.postMessage({ type: 'error', message });
+    self.postMessage({ type: 'result', ...timedRecognition(result, audio.length / 16000) });
+  } catch (error) {
+    self.postMessage({ type: 'error', message: error instanceof Error ? error.message : 'Error ejecutando Whisper local' });
   }
 });
