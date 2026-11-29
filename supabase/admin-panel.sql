@@ -21,6 +21,18 @@
 -- los botones nuevos. Ejecutarlo una sola vez en el SQL Editor. El
 -- script es idempotente: si ya ejecutaste una versión anterior,
 -- vuelve a ejecutarlo entero para activar las funciones nuevas.
+--
+-- Corrección importante (error 42702): en las funciones con
+-- request_id, los parámetros se cualifican SIEMPRE con el nombre de
+-- la función (p. ej. studio_panel_extend.request_id). Sin cualificar,
+-- el parámetro request_id chocaba con la columna del mismo nombre de
+-- panel_action_requests y Postgres fallaba AL EJECUTARLAS con
+-- «column reference "request_id" is ambiguous», aunque el script se
+-- creara sin errores (PL/pgSQL no valida el cuerpo al crear la
+-- función) y el panel solo mostraba «No se pudo confirmar el cambio».
+-- Si te pasaba eso al revocar, extender por días o dar otra prueba,
+-- vuelve a ejecutar este archivo entero: las funciones se reemplazan
+-- ya corregidas (CREATE OR REPLACE) y no se pierde ningún dato.
 
 -- Idempotencia de la extensión por días: cada request_id se aplica
 -- como máximo una vez, igual que hace studio_panel_change.
@@ -63,7 +75,12 @@ BEGIN
   IF NOT public.studio_is_owner() THEN
     RAISE EXCEPTION 'forbidden';
   END IF;
-  UPDATE public.profiles SET approved = approved_value WHERE id = target;
+  -- Parámetros cualificados con el nombre de la función, como en el
+  -- resto del archivo: aquí no chocaban con ninguna columna, pero se
+  -- mantiene el mismo estilo a prueba de ambigüedades.
+  UPDATE public.profiles
+  SET approved = studio_panel_set_approved.approved_value
+  WHERE id = studio_panel_set_approved.target;
 END;
 $$;
 
@@ -86,27 +103,35 @@ BEGIN
   IF NOT public.studio_is_owner() THEN
     RAISE EXCEPTION 'forbidden';
   END IF;
-  IF days IS NULL OR days < 1 OR days > 3650 THEN
+  IF studio_panel_extend.days IS NULL OR studio_panel_extend.days < 1
+    OR studio_panel_extend.days > 3650 THEN
     RAISE EXCEPTION 'invalid days';
   END IF;
 
-  INSERT INTO studio_private.panel_action_requests (request_id)
-  VALUES (request_id)
-  ON CONFLICT (request_id) DO NOTHING;
-  IF NOT FOUND THEN
+  -- Idempotencia sin ambigüedad: se comprueba antes con el parámetro
+  -- cualificado (ver la nota del encabezado sobre el error 42702) y el
+  -- INSERT va sin ON CONFLICT. Si algo falla después, la transacción
+  -- de la llamada deshace también este registro.
+  IF EXISTS (
+    SELECT 1
+    FROM studio_private.panel_action_requests r
+    WHERE r.request_id = studio_panel_extend.request_id
+  ) THEN
     RETURN; -- esta petición ya se aplicó (reintento del panel)
   END IF;
+  INSERT INTO studio_private.panel_action_requests (request_id)
+  VALUES (studio_panel_extend.request_id);
 
   UPDATE studio_private.licenses
   SET kind = 'paid',
       started_at = COALESCE(started_at, NOW()),
       expires_at = GREATEST(COALESCE(expires_at, NOW()), NOW())
-        + make_interval(days => days)
-  WHERE user_id = target;
+        + make_interval(days => studio_panel_extend.days)
+  WHERE user_id = studio_panel_extend.target;
 
   IF NOT FOUND THEN
     INSERT INTO studio_private.licenses (user_id, kind, started_at, expires_at, suspended)
-    VALUES (target, 'paid', NOW(), NOW() + make_interval(days => days), FALSE);
+    VALUES (studio_panel_extend.target, 'paid', NOW(), NOW() + make_interval(days => studio_panel_extend.days), FALSE);
   END IF;
 END;
 $$;
@@ -130,14 +155,20 @@ BEGIN
     RAISE EXCEPTION 'forbidden';
   END IF;
 
-  INSERT INTO studio_private.panel_action_requests (request_id)
-  VALUES (request_id)
-  ON CONFLICT (request_id) DO NOTHING;
-  IF NOT FOUND THEN
+  -- Mismo patrón de idempotencia sin ambigüedad que en
+  -- studio_panel_extend (parámetro cualificado, sin ON CONFLICT).
+  IF EXISTS (
+    SELECT 1
+    FROM studio_private.panel_action_requests r
+    WHERE r.request_id = studio_panel_revoke_license.request_id
+  ) THEN
     RETURN; -- esta petición ya se aplicó (reintento del panel)
   END IF;
+  INSERT INTO studio_private.panel_action_requests (request_id)
+  VALUES (studio_panel_revoke_license.request_id);
 
-  DELETE FROM studio_private.licenses WHERE user_id = target;
+  DELETE FROM studio_private.licenses
+  WHERE user_id = studio_panel_revoke_license.target;
 END;
 $$;
 
@@ -161,19 +192,29 @@ BEGIN
   IF NOT public.studio_is_owner() THEN
     RAISE EXCEPTION 'forbidden';
   END IF;
-  IF minutes IS NULL OR minutes < 1 OR minutes > 525600 THEN
+  IF studio_panel_grant_trial.minutes IS NULL
+    OR studio_panel_grant_trial.minutes < 1
+    OR studio_panel_grant_trial.minutes > 525600 THEN
     RAISE EXCEPTION 'invalid minutes';
   END IF;
 
-  INSERT INTO studio_private.panel_action_requests (request_id)
-  VALUES (request_id)
-  ON CONFLICT (request_id) DO NOTHING;
-  IF NOT FOUND THEN
+  -- Mismo patrón de idempotencia sin ambigüedad que en
+  -- studio_panel_extend (parámetro cualificado, sin ON CONFLICT).
+  IF EXISTS (
+    SELECT 1
+    FROM studio_private.panel_action_requests r
+    WHERE r.request_id = studio_panel_grant_trial.request_id
+  ) THEN
     RETURN; -- esta petición ya se aplicó (reintento del panel)
   END IF;
+  INSERT INTO studio_private.panel_action_requests (request_id)
+  VALUES (studio_panel_grant_trial.request_id);
 
-  DELETE FROM studio_private.licenses WHERE user_id = target;
-  PERFORM studio_private.give_trial(target, make_interval(mins => minutes));
+  DELETE FROM studio_private.licenses
+  WHERE user_id = studio_panel_grant_trial.target;
+  PERFORM studio_private.give_trial(
+    studio_panel_grant_trial.target,
+    make_interval(mins => studio_panel_grant_trial.minutes));
 END;
 $$;
 
