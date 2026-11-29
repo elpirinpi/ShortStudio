@@ -1625,8 +1625,8 @@ export default function App() {
               ''
             )}{' '}
             todavía no ha sido aprobada, por lo que aún no puedes acceder a
-            KellyClipAi Studio. El acceso es controlado: las cuentas las crea y
-            aprueba la administración manualmente. Cuando tu cuenta sea
+            KellyClipAi Studio. El acceso es controlado: cada cuenta necesita
+            la aprobación de la administración. Cuando tu cuenta sea
             aprobada, podrás entrar con el mismo correo y contraseña.
           </p>
           <button
