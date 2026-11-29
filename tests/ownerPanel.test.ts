@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   accountsToCsv,
   badgeKey,
+  buildPendingAccounts,
   canRevokeLicense,
   computeStats,
   daysUntil,
@@ -13,6 +14,7 @@ import {
   visibleStateLabel,
   type Account,
   type AccountExtras,
+  type PendingAccount,
 } from '../src/components/owner/types';
 
 const NOW = new Date('2026-11-29T12:00:00Z').getTime();
@@ -136,6 +138,37 @@ describe('canRevokeLicense e isRepeatTrial (visibilidad de acciones)', () => {
       expect(canRevokeLicense(a)).toBe(true);
       expect(isRepeatTrial(a)).toBe(true);
     }
+  });
+});
+
+describe('buildPendingAccounts (pendientes de aprobación)', () => {
+  const pending: PendingAccount[] = [
+    { account_id: 'p2', email: 'segunda@example.com', created_at: inDays(-1) },
+    { account_id: 'p1', email: 'primera@example.com', created_at: inDays(-5) },
+    { account_id: 'p3', email: 'sinfecha@example.com', created_at: null },
+  ];
+
+  it('ordena por fecha de registro, la más antigua primero y sin fecha al final', () => {
+    expect(buildPendingAccounts(pending, '').map((p) => p.account_id)).toEqual([
+      'p1',
+      'p2',
+      'p3',
+    ]);
+  });
+
+  it('filtra por el texto de búsqueda sin distinguir mayúsculas', () => {
+    expect(buildPendingAccounts(pending, 'PRIMERA').map((p) => p.account_id)).toEqual([
+      'p1',
+    ]);
+    expect(buildPendingAccounts(pending, 'nadie')).toHaveLength(0);
+  });
+
+  it('elimina duplicados por cuenta', () => {
+    const dup: PendingAccount[] = [
+      ...pending,
+      { account_id: 'p1', email: 'primera@example.com', created_at: inDays(-5) },
+    ];
+    expect(buildPendingAccounts(dup, '')).toHaveLength(3);
   });
 });
 

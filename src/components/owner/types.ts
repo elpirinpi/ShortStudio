@@ -26,6 +26,48 @@ export interface AccountExtra {
 
 export type AccountExtras = Record<string, AccountExtra>;
 
+/**
+ * Cuenta registrada pendiente de aprobación, con su correo
+ * (RPC studio_panel_pending_accounts, SQL opcional). Sirve para poder
+ * aprobar a quien se acaba de registrar aunque la lista base de
+ * licencias aún no lo incluya (todavía no tiene ninguna licencia).
+ */
+export interface PendingAccount {
+  account_id: string;
+  email: string;
+  created_at: string | null;
+}
+
+/**
+ * Lista de pendientes para mostrar en el panel: sin duplicados,
+ * filtrada por el texto de búsqueda y ordenada por fecha de registro
+ * (la más antigua primero: es la que más lleva esperando).
+ */
+export function buildPendingAccounts(
+  pending: PendingAccount[],
+  query: string,
+): PendingAccount[] {
+  const q = query.trim().toLowerCase();
+  const seen = new Set<string>();
+  const list: PendingAccount[] = [];
+  for (const p of pending) {
+    if (seen.has(p.account_id)) continue;
+    seen.add(p.account_id);
+    if (q && !p.email.toLowerCase().includes(q)) continue;
+    list.push(p);
+  }
+  list.sort((a, b) => {
+    const ta = a.created_at
+      ? new Date(a.created_at).getTime()
+      : Number.POSITIVE_INFINITY;
+    const tb = b.created_at
+      ? new Date(b.created_at).getTime()
+      : Number.POSITIVE_INFINITY;
+    return ta - tb || a.email.localeCompare(b.email);
+  });
+  return list;
+}
+
 export const EXPIRING_SOON_DAYS = 7;
 
 export const STATE_LABELS: Record<string, string> = {

@@ -6,11 +6,14 @@ import { ExpiringBanner, StatsCards } from './owner/StatsCards';
 import {
   STATE_FILTERS,
   accountsToCsv,
+  buildPendingAccounts,
   computeStats,
+  formatDateTime,
   matchesFilter,
   sortAccounts,
   type Account,
   type AccountExtras,
+  type PendingAccount,
   type SortDir,
   type SortKey,
   type StateFilter,
@@ -70,6 +73,7 @@ function Panel({ close }: { close: () => void }) {
   const [rows, setRows] = useState<Account[]>([]);
   const [allRows, setAllRows] = useState<Account[]>([]);
   const [extras, setExtras] = useState<AccountExtras | null>(null);
+  const [pending, setPending] = useState<PendingAccount[] | null>(null);
   const [filter, setFilter] = useState<StateFilter>('all');
   const [sortKey, setSortKey] = useState<SortKey>('expires_at');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
@@ -141,6 +145,30 @@ function Panel({ close }: { close: () => void }) {
       alive = false;
     };
   }, [revision]);
+
+  // Cuentas pendientes de aprobación con su correo (RPC opcional):
+  // incluye a quien se acaba de registrar y aún no tiene licencia,
+  // aunque la lista base de licencias no lo traiga.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const result = await supabase!.rpc('studio_panel_pending_accounts');
+      if (!alive) return;
+      if (result.error) {
+        setPending(null);
+        return;
+      }
+      setPending((result.data ?? []) as PendingAccount[]);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [revision]);
+
+  const visiblePending = useMemo(
+    () => (pending ? buildPendingAccounts(pending, query) : []),
+    [pending, query],
+  );
 
   const stats = useMemo(() => computeStats(allRows, extras), [allRows, extras]);
   const visible = useMemo(
@@ -272,6 +300,33 @@ function Panel({ close }: { close: () => void }) {
     }
   }
 
+  /** Aprueba una cuenta recién registrada desde la lista de pendientes. */
+  async function onApprovePending(p: PendingAccount) {
+    if (
+      lock.current ||
+      !window.confirm(`¿Aprobar la cuenta?\nCuenta: ${p.email}`)
+    )
+      return;
+    lock.current = true;
+    setBusy(true);
+    message('');
+    setError('');
+    try {
+      const result = await supabase!.rpc('studio_panel_set_approved', {
+        target: p.account_id,
+        approved_value: true,
+      });
+      if (result.error) throw result.error;
+      message(`Cuenta aprobada: ${p.email}.`);
+      refresh((x) => x + 1);
+    } catch {
+      setError('No se pudo guardar la aprobación. Reintenta o actualiza la lista.');
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
   function exportCsv() {
     const csv = accountsToCsv(visible, extras);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -301,6 +356,43 @@ function Panel({ close }: { close: () => void }) {
           count={stats.expiringSoon}
           onShow={() => setFilter('expiring')}
         />
+
+        {pending !== null && visiblePending.length > 0 && (
+          <section
+            aria-label="Cuentas pendientes de aprobación"
+            className="rounded-xl border border-orange-500/40 bg-orange-500/10 p-4 space-y-3"
+          >
+            <h2 className="font-semibold text-orange-200">
+              Cuentas pendientes de aprobación ({visiblePending.length})
+            </h2>
+            <p className="text-sm text-slate-300">
+              Se registraron solos y están esperando tu aprobación. Sin
+              aprobarlas no pueden entrar, aunque les des una licencia.
+            </p>
+            <ul className="space-y-2">
+              {visiblePending.map((p) => (
+                <li
+                  key={p.account_id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2"
+                >
+                  <div>
+                    <p className="text-sm">{p.email}</p>
+                    <p className="text-xs text-slate-400">
+                      Registrada el {formatDateTime(p.created_at)}
+                    </p>
+                  </div>
+                  <button
+                    className={control}
+                    disabled={busy}
+                    onClick={() => void onApprovePending(p)}
+                  >
+                    Aprobar cuenta
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <div className="flex flex-wrap items-end gap-3">
           <label className="block grow min-w-56">
@@ -363,6 +455,11 @@ function Panel({ close }: { close: () => void }) {
         {!extras && (
           <p className="text-sm text-slate-400">
             Funciones extra sin activar: aprobar cuentas desde el panel, extender licencias por días exactos o hasta una fecha, quitar una licencia por completo y dar otra prueba a quien ya tuvo una. Se activan ejecutando una vez <code>supabase/admin-panel.sql</code> en el SQL Editor de Supabase.
+          </p>
+        )}
+        {extras && pending === null && (
+          <p className="text-sm text-slate-400">
+            Para ver aquí las cuentas recién registradas que esperan aprobación, vuelve a ejecutar <code>supabase/admin-panel.sql</code> en el SQL Editor de Supabase (es idempotente: no se pierde ningún dato).
           </p>
         )}
 
