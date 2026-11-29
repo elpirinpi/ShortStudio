@@ -9,7 +9,9 @@ import {
   LoaderCircle,
   Lock,
   Mail,
+  UserPlus,
 } from 'lucide-react';
+import { signupOutcomeFromResult, signupSuccessMessage } from './authFlow';
 import {
   hasSupabaseKey,
   hasSupabaseUrl,
@@ -33,7 +35,7 @@ type BrowserPasswordCredentialCtor = new (data: {
 }) => Credential;
 
 export function LoginScreen() {
-  const [mode, setMode] = useState<'login' | 'reset'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
   const [email, setEmail] = useState(() => {
     try {
       return localStorage.getItem(REMEMBER_EMAIL_KEY) || '';
@@ -172,9 +174,25 @@ export function LoginScreen() {
           );
           setMode('login');
         }
+      } else if (mode === 'signup') {
+        // Registro con aprobación: el usuario crea su cuenta con su
+        // correo y su contraseña (quedan cifradas en Supabase Auth).
+        // Su perfil nace con approved = false, así que si Supabase
+        // devuelve sesión activa, la app mostrará la pantalla de
+        // «Cuenta pendiente de aprobación» en vez del editor.
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+        });
+        if (error) {
+          setErrorMsg(translateSupabaseError(error.message));
+        } else {
+          setSuccessMsg(
+            signupSuccessMessage(signupOutcomeFromResult(Boolean(data.session)))
+          );
+          setPassword('');
+        }
       } else {
-        // Acceso controlado: no hay registro público. Las cuentas las
-        // crea y aprueba la administración desde Supabase.
         const { error } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
           password,
@@ -213,9 +231,45 @@ export function LoginScreen() {
           </div>
 
           <p className="text-center text-[11px] leading-relaxed text-slate-500">
-            Acceso controlado: las cuentas las crea y aprueba la
-            administración. No hay registro público.
+            Acceso controlado: puedes crear tu cuenta aquí, pero quedará
+            pendiente hasta que la administración la apruebe. Tu contraseña
+            queda cifrada: nadie puede verla, ni siquiera la administración.
           </p>
+
+          {mode !== 'reset' && (
+            <div
+              className="grid grid-cols-2 gap-1 rounded-xl bg-[#0b0d12] border border-white/[0.07] p-1"
+              role="tablist"
+              aria-label="Iniciar sesión o crear cuenta"
+            >
+              {(
+                [
+                  { key: 'login', label: 'Iniciar sesión' },
+                  { key: 'signup', label: 'Crear cuenta' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === tab.key}
+                  disabled={loading}
+                  onClick={() => {
+                    setMode(tab.key);
+                    setErrorMsg('');
+                    setSuccessMsg('');
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                    mode === tab.key
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {!isSupabaseConfigured && (
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 leading-relaxed">
@@ -270,7 +324,7 @@ export function LoginScreen() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     name="password"
-                    autoComplete="current-password"
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                     required
                     minLength={6}
                     value={password}
@@ -291,7 +345,7 @@ export function LoginScreen() {
               </div>
             )}
 
-            {mode !== 'reset' && (
+            {mode === 'login' && (
               <div className="flex items-center justify-between gap-2 text-xs text-slate-300 select-none pt-0.5">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
@@ -349,11 +403,15 @@ export function LoginScreen() {
                 <LoaderCircle className="w-3.5 h-3.5 animate-spin" />
               ) : mode === 'reset' ? (
                 <KeyRound className="w-3.5 h-3.5" />
+              ) : mode === 'signup' ? (
+                <UserPlus className="w-3.5 h-3.5" />
               ) : null}
               <span>
                 {mode === 'login'
                   ? 'Iniciar Sesión con Supabase'
-                  : 'Enviar enlace de recuperación'}
+                  : mode === 'signup'
+                    ? 'Crear cuenta'
+                    : 'Enviar enlace de recuperación'}
               </span>
             </button>
 
