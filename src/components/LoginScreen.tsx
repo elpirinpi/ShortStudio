@@ -8,9 +8,7 @@ import {
   KeyRound,
   LoaderCircle,
   Lock,
-  LogIn,
   Mail,
-  UserPlus,
 } from 'lucide-react';
 import {
   hasSupabaseKey,
@@ -35,7 +33,7 @@ type BrowserPasswordCredentialCtor = new (data: {
 }) => Credential;
 
 export function LoginScreen() {
-  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
+  const [mode, setMode] = useState<'login' | 'reset'>('login');
   const [email, setEmail] = useState(() => {
     try {
       return localStorage.getItem(REMEMBER_EMAIL_KEY) || '';
@@ -174,7 +172,9 @@ export function LoginScreen() {
           );
           setMode('login');
         }
-      } else if (mode === 'login') {
+      } else {
+        // Acceso controlado: no hay registro público. Las cuentas las
+        // crea y aprueba la administración desde Supabase.
         const { error } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
           password,
@@ -183,22 +183,6 @@ export function LoginScreen() {
           setErrorMsg(translateSupabaseError(error.message));
         } else {
           await persistCredentialsChoice(cleanEmail, password);
-        }
-      } else {
-        const { data, error } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
-        });
-        if (error) {
-          setErrorMsg(translateSupabaseError(error.message));
-        } else {
-          await persistCredentialsChoice(cleanEmail, password);
-          if (!data.session) {
-            setSuccessMsg(
-              'Cuenta creada en Supabase. Revisa tu bandeja de correo para confirmar tu cuenta y luego inicia sesión.'
-            );
-            setMode('login');
-          }
         }
       }
     } catch (err) {
@@ -228,40 +212,10 @@ export function LoginScreen() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-1 bg-[#0b0d12] p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setErrorMsg('');
-                setSuccessMsg('');
-              }}
-              className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                mode === 'login'
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-400 hover:text-slate-100'
-              }`}
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>Iniciar Sesión</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signup');
-                setErrorMsg('');
-                setSuccessMsg('');
-              }}
-              className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                mode === 'signup'
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-400 hover:text-slate-100'
-              }`}
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>Crear Cuenta</span>
-            </button>
-          </div>
+          <p className="text-center text-[11px] leading-relaxed text-slate-500">
+            Acceso controlado: las cuentas las crea y aprueba la
+            administración. No hay registro público.
+          </p>
 
           {!isSupabaseConfigured && (
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 leading-relaxed">
@@ -316,7 +270,7 @@ export function LoginScreen() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     name="password"
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    autoComplete="current-password"
                     required
                     minLength={6}
                     value={password}
@@ -399,8 +353,6 @@ export function LoginScreen() {
               <span>
                 {mode === 'login'
                   ? 'Iniciar Sesión con Supabase'
-                  : mode === 'signup'
-                  ? 'Registrar Cuenta en Supabase'
                   : 'Enviar enlace de recuperación'}
               </span>
             </button>

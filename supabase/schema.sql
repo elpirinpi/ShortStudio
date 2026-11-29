@@ -53,3 +53,61 @@ CREATE POLICY "shortstudio_settings_owner"
   FOR ALL
   USING (auth.uid() = user_id)
   WITH CHECK (auth.uid() = user_id);
+
+-- ============================================================
+-- Acceso controlado: perfiles con aprobación manual de cuentas
+-- ============================================================
+-- El registro público está desactivado en la app: las cuentas las crea
+-- la administración desde el panel de Supabase (Authentication → Users).
+-- Cada usuario tiene un perfil con el campo "approved". Mientras
+-- approved = false, la app bloquea el acceso tras iniciar sesión.
+--
+-- Para aprobar una cuenta, ejecuta en el SQL Editor:
+--   UPDATE public.profiles SET approved = true WHERE email = 'correo@ejemplo.com';
+-- (o edita la fila directamente en Table Editor → profiles).
+
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT,
+  approved BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+-- Cada usuario solo puede LEER su propio perfil. No hay políticas de
+-- INSERT/UPDATE/DELETE para el cliente: nadie puede aprobarse a sí
+-- mismo ni modificar su perfil desde la app.
+DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
+CREATE POLICY "profiles_select_own"
+  ON public.profiles
+  FOR SELECT
+  USING (auth.uid() = id);
+
+-- Crea el perfil (approved = false) automáticamente cuando la
+-- administración registra un usuario nuevo en Supabase Auth.
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.profiles (id, email, approved)
+  VALUES (NEW.id, NEW.email, FALSE)
+  ON CONFLICT (id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_new_user();
+
+-- Perfiles para los usuarios que ya existían antes de aplicar este
+-- script (quedan pendientes de aprobación hasta que se aprueben arriba).
+INSERT INTO public.profiles (id, email, approved)
+SELECT id, email, FALSE FROM auth.users
+ON CONFLICT (id) DO NOTHING;
