@@ -28,6 +28,34 @@ import {
 import { formatTime } from '../utils/srt';
 import { ConnectorStatus, isRunningInIframe } from '../utils/windowsConnector';
 
+/** Segundos → texto para los campos de impacto: «12» o «12:30». */
+export function formatMinuteInput(sec: number | null | undefined): string {
+  if (typeof sec !== 'number' || sec < 0) return '';
+  const m = Math.floor(sec / 60);
+  const s = Math.round(sec % 60);
+  return s > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${m}`;
+}
+
+/**
+ * Texto de impacto → segundos. Acepta minutos («12», «12.5») o «min:seg»
+ * («12:30»). Vacío o no válido devuelve null (sin tramo marcado).
+ */
+export function parseMinuteInput(raw: string): number | null {
+  const t = raw.trim();
+  if (!t) return null;
+  const parts = t.split(':');
+  if (parts.length === 2) {
+    const m = Number(parts[0]);
+    const s = Number(parts[1]);
+    if (Number.isNaN(m) || Number.isNaN(s) || m < 0 || s < 0 || s >= 60) return null;
+    return m * 60 + s;
+  }
+  if (parts.length > 2) return null;
+  const mins = Number(t.replace(',', '.'));
+  if (Number.isNaN(mins) || mins < 0) return null;
+  return Math.round(mins * 60);
+}
+
 export interface StagedMediaInfo {
   file: File | Blob;
   name: string;
@@ -87,6 +115,10 @@ export function CreatePage({
   onRunDemoProject,
 }: CreatePageProps) {
   const [dragging, setDragging] = useState(false);
+  const [focusStartText, setFocusStartText] = useState(() =>
+    formatMinuteInput(config.focusStartSec)
+  );
+  const [focusEndText, setFocusEndText] = useState(() => formatMinuteInput(config.focusEndSec));
   const [urlInput, setUrlInput] = useState('');
   const [urlLoading, setUrlLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -559,6 +591,80 @@ export function CreatePage({
                     <option value="auto">Detectar automático</option>
                   </select>
                 </label>
+              </div>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[11px] text-slate-400">Cantidad de shorts a generar</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  step={1}
+                  value={config.clipCount ?? 5}
+                  disabled={analyzing}
+                  onChange={(e) => {
+                    const n = parseInt(e.target.value, 10);
+                    onUpdateConfig(
+                      'clipCount',
+                      Number.isNaN(n) ? 5 : Math.min(20, Math.max(1, n))
+                    );
+                  }}
+                  className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[11px] text-slate-400">
+                  ¿Qué momentos quieres? (opcional)
+                </span>
+                <input
+                  type="text"
+                  placeholder="Ej.: las peleas, los goles, cuando habla de precios"
+                  value={config.focusKeywords ?? ''}
+                  disabled={analyzing}
+                  onChange={(e) => onUpdateConfig('focusKeywords', e.target.value)}
+                  className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+                />
+                <span className="text-[10px] leading-relaxed text-slate-500">
+                  Escribe palabras o temas y la app buscará esos momentos en lo que se
+                  dice en el vídeo, y los elegirá primero.
+                </span>
+              </label>
+
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] text-slate-400">
+                  Momentos de mayor impacto (opcional)
+                </span>
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Desde · ej. 12:30"
+                    value={focusStartText}
+                    disabled={analyzing}
+                    onChange={(e) => {
+                      setFocusStartText(e.target.value);
+                      onUpdateConfig('focusStartSec', parseMinuteInput(e.target.value));
+                    }}
+                    className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+                  />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Hasta · ej. 15:00"
+                    value={focusEndText}
+                    disabled={analyzing}
+                    onChange={(e) => {
+                      setFocusEndText(e.target.value);
+                      onUpdateConfig('focusEndSec', parseMinuteInput(e.target.value));
+                    }}
+                    className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+                  />
+                </div>
+                <span className="text-[10px] leading-relaxed text-slate-500">
+                  Si marcas un tramo, los shorts saldrán primero de ahí. Déjalo vacío para
+                  que la app elija de todo el vídeo. Formato: minutos o min:seg.
+                </span>
               </div>
 
               <label className="flex flex-col gap-1.5">
