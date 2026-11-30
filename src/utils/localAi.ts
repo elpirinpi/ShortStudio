@@ -152,7 +152,7 @@ export async function extractMonoAudio16k(blob: Blob): Promise<Float32Array | nu
   }
 }
 
-interface AcousticAnalysis {
+export interface AcousticAnalysis {
   rmsBins: number[]; // 0.25s per bin
   binDuration: number;
   noiseFloor: number;
@@ -762,7 +762,56 @@ export function buildEditorSettingsForClip(
   };
 }
 
-function detectViralClips(
+const FOCUS_STOPWORDS = new Set([
+  'cuando',
+  'donde',
+  'haya',
+  'mucho',
+  'mucha',
+  'muchos',
+  'muchas',
+  'solo',
+  'solamente',
+  'quiero',
+  'parte',
+  'partes',
+  'momento',
+  'momentos',
+  'video',
+  'sobre',
+  'para',
+  'como',
+  'esto',
+  'esta',
+  'este',
+  'esos',
+  'esas',
+  'unas',
+  'unos',
+  'tambien',
+  'entonces',
+  'ejemplo',
+]);
+
+function normalizeSearchText(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
+}
+
+/**
+ * Palabras significativas de lo que el usuario pide en «¿Qué momentos
+ * quieres?» (ej. «las peleas y los goles» → ['peleas', 'goles']).
+ */
+export function extractFocusTerms(raw: string): string[] {
+  const words = normalizeSearchText(raw)
+    .split(/[^a-z0-9ñ]+/)
+    .filter((w) => w.length >= 4 && !FOCUS_STOPWORDS.has(w));
+  return [...new Set(words)];
+}
+
+export function detectViralClips(
   duration: number,
   transcript: TranscriptSegment[],
   acoustic: AcousticAnalysis,
@@ -780,11 +829,27 @@ function detectViralClips(
 
   const minLen = Math.min(duration, 8);
   const step = Math.max(3, Math.floor(targetLen * 0.45));
+
+  // Momentos pedidos por el usuario con sus palabras: se buscan en la
+  // transcripción de cada ventana y las ventanas que coinciden van primero.
+  const focusTerms = extractFocusTerms(config.focusKeywords ?? '');
+  const countHits = (start: number, end: number): number => {
+    if (focusTerms.length === 0) return 0;
+    const text = normalizeSearchText(
+      transcript
+        .filter((s) => s.end >= start && s.start <= end)
+        .map((s) => s.text)
+        .join(' ')
+    );
+    return focusTerms.reduce((n, w) => n + (text.includes(w) ? 1 : 0), 0);
+  };
+
   const candidates: Array<{
     start: number;
     end: number;
     score: number;
     breakdown: SignalBreakdown;
+    hits: number;
   }> = [];
 
   for (let start = 0; start <= Math.max(0, duration - minLen); start += step) {
@@ -830,6 +895,7 @@ function detectViralClips(
       end: Number(end.toFixed(1)),
       score: Math.min(98, Math.max(52, weightedScore)),
       breakdown: { vocalEnergy, pacing, hookStrength, visualDynamics },
+      hits: countHits(start, end),
     });
   }
 
@@ -839,19 +905,54 @@ function detectViralClips(
       end: Number(duration.toFixed(1)),
       score: 84,
       breakdown: { vocalEnergy: 8.2, pacing: 8.4, hookStrength: 8.6, visualDynamics: 7.8 },
+      hits: 0,
     });
   }
 
-  candidates.sort((a, b) => b.score - a.score);
+  // Cantidad de shorts que pide el usuario (antes fija en 5).
+  const requestedClips = Math.round(config.clipCount ?? 5);
+  const maxClips = Math.min(20, Math.max(1, Number.isNaN(requestedClips) ? 5 : requestedClips));
+
+  // Tramo de mayor impacto marcado por el usuario (opcional): los clips de
+  // ese tramo se eligen primero y la cantidad restante se rellena con los
+  // mejores del resto del vídeo.
+  const focusStart =
+    typeof config.focusStartSec === 'number' && config.focusStartSec >= 0
+      ? config.focusStartSec
+      : null;
+  const focusEnd =
+    focusStart !== null &&
+    typeof config.focusEndSec === 'number' &&
+    config.focusEndSec > focusStart
+      ? config.focusEndSec
+      : null;
+  const inFocus = (c: { start: number; end: number }): boolean => {
+    if (focusStart === null) return false;
+    if (focusEnd === null) return c.end > focusStart;
+    return Math.min(c.end, focusEnd) - Math.max(c.start, focusStart) > 0;
+  };
+
+  candidates.sort((a, b) => b.hits - a.hits || b.score - a.score);
   const selected: typeof candidates = [];
-  for (const cand of candidates) {
-    const overlaps = selected.some(
+  const overlapsSelected = (cand: (typeof candidates)[number]) =>
+    selected.some(
       (s) => Math.min(s.end, cand.end) - Math.max(s.start, cand.start) > (cand.end - cand.start) * 0.35
     );
-    if (!overlaps) {
-      selected.push(cand);
-      if (selected.length >= 5) break;
+  if (focusTerms.length > 0) {
+    for (const cand of candidates) {
+      if (selected.length >= maxClips) break;
+      if (cand.hits > 0 && !overlapsSelected(cand)) selected.push(cand);
     }
+  }
+  if (focusStart !== null) {
+    for (const cand of candidates) {
+      if (selected.length >= maxClips) break;
+      if (inFocus(cand) && !overlapsSelected(cand)) selected.push(cand);
+    }
+  }
+  for (const cand of candidates) {
+    if (selected.length >= maxClips) break;
+    if (!overlapsSelected(cand)) selected.push(cand);
   }
 
   return selected.map((cand, idx) => {
@@ -868,10 +969,21 @@ function detectViralClips(
     if (cand.breakdown.pacing >= 7.5) reasons.push('ritmo continuo sin pausas largas');
     if (cand.breakdown.vocalEnergy >= 7.5) reasons.push('alta intensidad vocal');
     if (cand.breakdown.visualDynamics >= 7.0) reasons.push('buen movimiento visual');
-    const viralReason =
+    let viralReason =
       reasons.length > 0
         ? `Detectado por ${reasons.join(' y ')}.`
         : 'Segmento equilibrado con densidad vocal y duración ideal para formato corto.';
+    if (cand.hits > 0) {
+      viralReason =
+        reasons.length > 0
+          ? `${viralReason} Coincide con los momentos que pediste.`
+          : 'Coincide con los momentos que pediste.';
+    } else if (inFocus(cand)) {
+      viralReason =
+        reasons.length > 0
+          ? `${viralReason} Está en el tramo de impacto que marcaste.`
+          : 'Tramo de mayor impacto elegido por ti.';
+    }
 
     const keywords = extractKeywords(snippet);
     const clipFaces = allFaceKeyframes.filter(
@@ -954,6 +1066,8 @@ export async function analyzeVideoLocally(params: {
         smoothing: 72,
         sampleFps: 1.5,
         maxSamples: 45,
+        speechSegments:
+          acoustic.speechSegments.length > 0 ? acoustic.speechSegments : transcript,
         onProgress: (pct, msg) => {
           const mapped = 68 + Math.round((pct / 100) * 22);
           onProgress(mapped, msg);
@@ -1100,6 +1214,7 @@ export async function createManualClip(params: {
           smoothing: 72,
           sampleFps: 1.5,
           maxSamples: 30,
+          speechSegments: addedTranscript.length > 0 ? addedTranscript : undefined,
           onProgress: (pct, msg) => {
             const base = transcribeAudio ? 65 : 20;
             onProgress?.(Math.min(96, base + Math.round((pct / 100) * (96 - base))), msg);

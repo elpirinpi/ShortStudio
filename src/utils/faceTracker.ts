@@ -201,6 +201,225 @@ function pickPrimaryFace(
   return best;
 }
 
+export interface FaceSampleFace extends RawDetection {
+  /** Movimiento medio de la zona de la boca frente a la muestra anterior (0–1). */
+  mouthMotion: number;
+}
+
+export interface FaceSample {
+  time: number;
+  faces: FaceSampleFace[];
+}
+
+interface PersonTrack {
+  id: number;
+  lastX: number;
+  lastY: number;
+  lastTime: number;
+  lastFace: FaceSampleFace;
+  bySample: Map<number, FaceSampleFace>;
+  scores: Map<number, number>;
+}
+
+/**
+ * Construye la pista de encuadre siguiendo al orador activo: con varias
+ * personas en pantalla, sigue a la que está hablando en cada tramo.
+ *
+ * Cómo decide quién habla: para cada persona se cruza el movimiento de su
+ * boca con el audio — el movimiento solo cuenta como habla cuando hay voz
+ * en ese instante (si se pasa `isSpeech`). Los cambios de orador exigen
+ * que el nuevo lidere de forma sostenida (`minHoldSec`) para no saltar con
+ * gestos sueltos, y si nadie destaca hablando se mantiene el criterio
+ * clásico (cara principal por tamaño/centro/continuidad).
+ */
+export function buildSpeakerTrackKeyframes(
+  samples: FaceSample[],
+  options: { isSpeech?: (time: number) => boolean; minHoldSec?: number } = {}
+): FaceKeyframe[] {
+  if (samples.length === 0) return [];
+  const minHoldSec = options.minHoldSec ?? 1.2;
+  const speechFactor = (t: number): number =>
+    options.isSpeech ? (options.isSpeech(t) ? 1 : 0.15) : 1;
+
+  // 1) Asignar cada cara detectada a una pista de persona por cercanía.
+  const tracks: PersonTrack[] = [];
+  samples.forEach((sample, si) => {
+    const assigned = new Set<number>();
+    const faces = [...sample.faces].sort((a, b) => b.confidence - a.confidence);
+    for (const face of faces) {
+      let bestTrack: PersonTrack | null = null;
+      let bestDist = 0.25;
+      for (const track of tracks) {
+        if (assigned.has(track.id)) continue;
+        if (sample.time - track.lastTime > 1.2) continue;
+        const dist = Math.hypot(face.x - track.lastX, face.y - track.lastY);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestTrack = track;
+        }
+      }
+      if (!bestTrack) {
+        bestTrack = {
+          id: tracks.length,
+          lastX: face.x,
+          lastY: face.y,
+          lastTime: sample.time,
+          lastFace: face,
+          bySample: new Map(),
+          scores: new Map(),
+        };
+        tracks.push(bestTrack);
+      }
+      assigned.add(bestTrack.id);
+      bestTrack.lastX = face.x;
+      bestTrack.lastY = face.y;
+      bestTrack.lastTime = sample.time;
+      bestTrack.lastFace = face;
+      bestTrack.bySample.set(si, face);
+    }
+  });
+
+  // 2) Puntuación de habla por persona y muestra (suavizada en ±0,8 s).
+  tracks.forEach((track) => {
+    samples.forEach((sample, si) => {
+      const face = track.bySample.get(si);
+      if (!face) return;
+      let sum = 0;
+      let count = 0;
+      samples.forEach((other, oi) => {
+        if (Math.abs(other.time - sample.time) > 0.8) return;
+        const otherFace = track.bySample.get(oi);
+        if (!otherFace) return;
+        sum += otherFace.mouthMotion * speechFactor(other.time);
+        count++;
+      });
+      track.scores.set(si, count > 0 ? sum / count : 0);
+    });
+  });
+
+  const SCORE_FLOOR = 0.02;
+  const leaderAt = (si: number): PersonTrack | null => {
+    let leader: PersonTrack | null = null;
+    let leaderScore = SCORE_FLOOR;
+    for (const track of tracks) {
+      const score = track.scores.get(si);
+      if (score !== undefined && score > leaderScore && track.bySample.has(si)) {
+        leader = track;
+        leaderScore = score;
+      }
+    }
+    return leader;
+  };
+
+  // 3) Recorrer las muestras manteniendo al orador actual con histéresis.
+  const out: FaceKeyframe[] = [];
+  let current: PersonTrack | null = null;
+  let pending: PersonTrack | null = null;
+  let pendingSince = 0;
+  let lastFace: FaceSampleFace | null = null;
+
+  samples.forEach((sample, si) => {
+    const present = tracks.filter((t) => t.bySample.has(si));
+    if (present.length === 0) {
+      out.push(
+        lastFace
+          ? {
+              time: Number(sample.time.toFixed(2)),
+              x: lastFace.x,
+              y: lastFace.y,
+              w: lastFace.w,
+              h: lastFace.h,
+              confidence: 0.35,
+            }
+          : {
+              time: Number(sample.time.toFixed(2)),
+              x: 0.5,
+              y: 0.38,
+              w: 0.16,
+              h: 0.25,
+              confidence: 0.2,
+            }
+      );
+      return;
+    }
+
+    const leader = leaderAt(si);
+    if (!current) {
+      current =
+        leader ??
+        tracks.find((t) => t.lastFace === pickPrimaryFace(sample.faces, null)) ??
+        present[0];
+      pending = null;
+    } else if (leader && leader !== current) {
+      if (pending !== leader) {
+        pending = leader;
+        pendingSince = sample.time;
+      } else if (sample.time - pendingSince >= minHoldSec) {
+        current = leader;
+        pending = null;
+      }
+    } else {
+      pending = null;
+      // El orador actual lleva demasiado sin aparecer: pasar al principal presente.
+      if (!current.bySample.has(si) && sample.time - current.lastTime > 1.6) {
+        const primary = pickPrimaryFace(sample.faces, {
+          x: current.lastX,
+          y: current.lastY,
+        });
+        const next = tracks.find((t) => t.bySample.get(si) === primary) ?? present[0];
+        current = next;
+      }
+    }
+
+    const face = current.bySample.get(si) ?? current.lastFace;
+    if (current.bySample.has(si)) {
+      lastFace = face;
+    }
+    out.push({
+      time: Number(sample.time.toFixed(2)),
+      x: Number(face.x.toFixed(4)),
+      y: Number(face.y.toFixed(4)),
+      w: Number(face.w.toFixed(4)),
+      h: Number(face.h.toFixed(4)),
+      confidence: Number(face.confidence.toFixed(2)),
+    });
+  });
+
+  return out;
+}
+
+/** Movimiento de la zona de la boca de una cara entre dos fotogramas (0–1). */
+function mouthMotionScore(
+  cur: Uint8ClampedArray,
+  prev: Uint8ClampedArray | null,
+  width: number,
+  height: number,
+  det: RawDetection
+): number {
+  if (!prev) return 0;
+  const cx = det.x * width;
+  const cy = det.y * height;
+  const halfW = det.w * width * 0.34;
+  const x0 = Math.max(0, Math.floor(cx - halfW));
+  const x1 = Math.min(width - 1, Math.ceil(cx + halfW));
+  const y0 = Math.max(0, Math.floor(cy + det.h * height * 0.1));
+  const y1 = Math.min(height - 1, Math.ceil(cy + det.h * height * 0.48));
+  let sum = 0;
+  let n = 0;
+  for (let y = y0; y <= y1; y += 2) {
+    for (let x = x0; x <= x1; x += 2) {
+      const idx = (y * width + x) * 4;
+      sum +=
+        (Math.abs(cur[idx] - prev[idx]) +
+          Math.abs(cur[idx + 1] - prev[idx + 1]) +
+          Math.abs(cur[idx + 2] - prev[idx + 2])) /
+        765;
+      n++;
+    }
+  }
+  return n > 0 ? sum / n : 0;
+}
+
 export function smoothFaceKeyframes(
   raw: FaceKeyframe[],
   smoothingPct: number
@@ -327,18 +546,21 @@ function faceTrackCacheKey(params: {
   smoothing: number;
   sampleFps: number;
   maxSamples: number;
+  speechKey?: string;
 }): string {
   const srcKey =
     typeof params.source === 'string'
       ? `url:${params.source}`
       : `blob:${params.source.size}:${params.source.type}`;
   return [
+    'spk2',
     srcKey,
     params.start.toFixed(2),
     params.end.toFixed(2),
     params.smoothing,
     params.sampleFps,
     params.maxSamples,
+    params.speechKey ?? 'none',
   ].join('|');
 }
 
@@ -375,6 +597,8 @@ export async function trackFacesInVideo(params: {
   smoothing?: number;
   sampleFps?: number;
   maxSamples?: number;
+  /** Tramos con voz (transcripción o energía acústica): afinan quién habla. */
+  speechSegments?: Array<{ start: number; end: number }>;
   onProgress?: (pct: number, label: string) => void;
 }): Promise<FaceTrackResult> {
   const {
@@ -384,10 +608,23 @@ export async function trackFacesInVideo(params: {
     smoothing = 72,
     sampleFps = 2.5,
     maxSamples = 52,
+    speechSegments,
     onProgress,
   } = params;
 
-  const cacheKey = faceTrackCacheKey({ source, start, end, smoothing, sampleFps, maxSamples });
+  const speechKey =
+    speechSegments && speechSegments.length > 0
+      ? `voz:${speechSegments.length}:${speechSegments[0].start.toFixed(1)}-${speechSegments[speechSegments.length - 1].end.toFixed(1)}`
+      : 'none';
+  const cacheKey = faceTrackCacheKey({
+    source,
+    start,
+    end,
+    smoothing,
+    sampleFps,
+    maxSamples,
+    speechKey,
+  });
   const cached = getCachedFaceTrack(cacheKey);
   if (cached) {
     onProgress?.(100, 'Seguimiento de rostro recuperado de caché.');
@@ -416,7 +653,11 @@ export async function trackFacesInVideo(params: {
 
   let usedMediaPipe = Boolean(mpDetector);
   let facesDetectedCount = 0;
-  const rawKeyframes: FaceKeyframe[] = [];
+  let rawKeyframes: FaceKeyframe[] = [];
+  // Muestras con todas las caras y su movimiento de boca, para el orador activo.
+  const faceSamples: FaceSample[] = [];
+  let multiFaceSeen = false;
+  let speakerApplied = false;
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -444,6 +685,7 @@ export async function trackFacesInVideo(params: {
 
     let prevPos: { x: number; y: number } | null = null;
     let prevPixels: Uint8ClampedArray | null = null;
+    let prevFramePixels: Uint8ClampedArray | null = null;
 
     for (let i = 0; i < totalSamples; i++) {
       const targetTime = safeStart + (i / Math.max(1, totalSamples - 1)) * span;
@@ -459,6 +701,15 @@ export async function trackFacesInVideo(params: {
 
       if (!ctx) continue;
       ctx.drawImage(video, 0, 0, sampleW, drawH);
+
+      let framePixels: Uint8ClampedArray | null = null;
+      if (mpDetector && usedMediaPipe) {
+        try {
+          framePixels = ctx.getImageData(0, 0, sampleW, drawH).data;
+        } catch {
+          framePixels = null;
+        }
+      }
 
       let chosen: RawDetection | null = null;
 
@@ -479,11 +730,25 @@ export async function trackFacesInVideo(params: {
             })
             .filter((x): x is RawDetection => x !== null);
 
+          if (mapped.length > 0) {
+            if (mapped.length > 1) multiFaceSeen = true;
+            faceSamples.push({
+              time: Number(targetTime.toFixed(2)),
+              faces: mapped.map((d) => ({
+                ...d,
+                mouthMotion: framePixels
+                  ? mouthMotionScore(framePixels, prevFramePixels, sampleW, drawH, d)
+                  : 0,
+              })),
+            });
+          }
+
           chosen = pickPrimaryFace(mapped, prevPos);
         } catch {
           usedMediaPipe = false;
         }
       }
+      if (framePixels) prevFramePixels = framePixels;
 
       if (!chosen) {
         const fb = detectFaceFallbackCV(ctx, sampleW, drawH, prevPixels);
@@ -537,13 +802,30 @@ export async function trackFacesInVideo(params: {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
   }
 
+  // Con varias personas, la pista final sigue al orador activo en vez de a
+  // la cara principal de cada muestra.
+  if (usedMediaPipe && multiFaceSeen && faceSamples.length > 0) {
+    const isSpeech =
+      speechSegments && speechSegments.length > 0
+        ? (t: number) => speechSegments.some((s) => t >= s.start - 0.2 && t <= s.end + 0.2)
+        : undefined;
+    const speakerKeyframes = buildSpeakerTrackKeyframes(faceSamples, {
+      isSpeech,
+      minHoldSec: 1.2,
+    });
+    if (speakerKeyframes.length > 0) {
+      rawKeyframes = speakerKeyframes;
+      speakerApplied = true;
+    }
+  }
+
   const smoothed = smoothFaceKeyframes(rawKeyframes, smoothing);
   onProgress?.(100, 'Seguimiento de rostro completado.');
 
   const result: FaceTrackResult = {
     keyframes: smoothed,
     engineUsed: usedMediaPipe
-      ? 'MediaPipe BlazeFace (Local)'
+      ? `MediaPipe BlazeFace (Local)${speakerApplied ? ' + Orador activo' : ''}`
       : 'Rastreador CV YCbCr + Movimiento (Offline)',
     facesDetectedCount,
   };

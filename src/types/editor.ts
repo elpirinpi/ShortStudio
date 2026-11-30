@@ -214,6 +214,21 @@ export interface ProjectConfig {
   subtitlePreset: SubtitlePresetId;
   generateProgressBar: boolean;
   autoFaceTrack: boolean;
+  /** Cuántos shorts genera el análisis automático (1–20; por defecto 5). */
+  clipCount: number;
+  /**
+   * Tramo de mayor impacto marcado por el usuario, en segundos desde el
+   * inicio del vídeo. Si está definido, los clips de ese tramo se eligen
+   * primero. `null` = sin tramo marcado (la app elige por puntuación).
+   */
+  focusStartSec: number | null;
+  focusEndSec: number | null;
+  /**
+   * Momentos que el usuario pide con sus palabras (ej. «las peleas, los
+   * goles»). Los tramos cuya transcripción coincide se eligen primero.
+   * Cadena vacía = sin petición (la app elige por puntuación).
+   */
+  focusKeywords: string;
 }
 
 export interface ClipProject {

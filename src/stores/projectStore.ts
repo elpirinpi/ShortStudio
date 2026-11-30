@@ -19,6 +19,10 @@ export function buildConfigFromSettings(s: AppSettings): ProjectConfig {
     subtitlePreset: s.defaultPreset,
     generateProgressBar: true,
     autoFaceTrack: true,
+    clipCount: 5,
+    focusStartSec: null,
+    focusEndSec: null,
+    focusKeywords: '',
   };
 }
 
