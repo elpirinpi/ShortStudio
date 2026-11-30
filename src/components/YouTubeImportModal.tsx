@@ -76,6 +76,7 @@ export function YouTubeImportModal({
   if (!info) return null;
 
   const inIframe = isRunningInIframe();
+  const isDesktopApp = Boolean(window.shortStudioDesktop?.isDesktop);
   const directAppUrl = typeof window !== 'undefined' ? window.location.href : '';
 
   const handleManualCheck = async () => {
@@ -138,12 +139,24 @@ export function YouTubeImportModal({
 
         {/* Explanation & Live Connector Status */}
         <div className="p-5 space-y-4">
-          <p className="text-xs text-slate-300 leading-relaxed">
-            YouTube bloquea descargas automáticas desde servidores en la nube, pero desde tu propia PC
-            Windows descarga el <strong className="text-white">MP4 1080p sin cookies</strong>{' '}
-            directamente a tu carpeta <strong className="text-slate-100">Descargas\ShortStudio</strong> y
-            lo carga al editor.
-          </p>
+          {isDesktopApp ? (
+            <p className="text-xs text-slate-300 leading-relaxed">
+              YouTube bloqueó la descarga automática de este vídeo con su control anti-bots,
+              incluso después de actualizar el motor de descarga y reintentar. No es tu equipo:
+              pasa con ciertos vídeos. Como alternativa, el Conector Windows lo descarga desde
+              tu PC con otro método y suele pasar ese bloqueo: el{' '}
+              <strong className="text-white">MP4 1080p sin cookies</strong> llega a tu carpeta{' '}
+              <strong className="text-slate-100">Descargas\ShortStudio</strong> y se carga al
+              editor.
+            </p>
+          ) : (
+            <p className="text-xs text-slate-300 leading-relaxed">
+              YouTube bloquea descargas automáticas desde servidores en la nube, pero desde tu propia PC
+              Windows descarga el <strong className="text-white">MP4 1080p sin cookies</strong>{' '}
+              directamente a tu carpeta <strong className="text-slate-100">Descargas\ShortStudio</strong> y
+              lo carga al editor.
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-white/[0.06]">
             <div className="flex items-center gap-2 text-xs">
