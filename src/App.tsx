@@ -1720,6 +1720,7 @@ export default function App() {
           onEditClipInStudio={handleOpenEditor}
           onScheduleClip={handleScheduleClip}
           onBackToProjects={() => setActiveView('projects')}
+          onNewProject={() => setActiveView('create')}
         />
       )}
 

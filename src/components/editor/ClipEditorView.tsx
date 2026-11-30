@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { EditorBag } from './editorBag';
 import { ArrowLeft, Film, FileText, FolderOpen, Music, Plus, Redo2, Undo2 } from 'lucide-react';
 import { computeTrackedPlacement } from '../../utils/canvasRenderer';
@@ -18,6 +19,8 @@ export type ClipEditorViewProps = EditorBag & ReturnType<typeof useEditorHistory
 /** Vista del editor de clips: barra superior, escenario, paneles y línea de tiempo. */
 export function ClipEditorView(props: ClipEditorViewProps) {
   const { activeProject, activeTab, audioProfile, bgmInputRef, bgmName, bgmRef, canRedo, canUndo, canvasRef, cleanupAnalyzing, currentClip, currentTime, drawCurrentFrame, duration, exportCanceledRef, exportFormat, exportOptionsOpen, exportProgress, exportSignalRef, exportStatus, faceTrackProgress, faceTrackStatus, hasBgm, hasMedia, isDemo, isExporting, isPlaying, isPlayingRef, loop, mediaUrl, onBackToResults, onOpenManualClipModal, onRelinkMedia, onSelectClip, relinkInputRef, safeZone, scriptModalOpen, seekTo, selectedSubId, setActiveTab, setExportFormat, setExportOptionsOpen, setLoop, setSafeZone, setScriptModalOpen, setSelectedSubId, setSettings, setShowFaceGuide, settings, showFaceGuide, srtInputRef, subtitles, togglePlay, trackingFaces, transcribeProgress, transcribeStatus, transcribing, videoInputRef, videoRef, waveformLoading, applySubtitlePreset, dims, dimsLabel, finishExport, handleAddSub, handleBgmChange, handleClearFaceTracking, handleDeleteSub, handleDetectFillers, handleDetectSilences, handleExportSrt, handleGenerateScript, handleLoadDemo, handleMergeNextSub, handleMoveSub, handleRedo, handleRemoveBgm, handleRunAudioCleanup, handleRunFaceTracking, handleSetIn, handleSetOut, handleSplitSub, handleSrtChange, handleToggleFillerMark, handleTranscribeAudio, handleTrimEndChange, handleTrimStartChange, handleUndo, handleUpdateSub, handleVideoLoadedMetadata, loadStandaloneVideoFile, startExport, updateSetting } = props;
+  // Panel único del editor: una sola columna a la derecha con dos pestañas.
+  const [panelTab, setPanelTab] = useState<'subs' | 'ajustes'>('subs');
     return (
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#0b0d11]">
         <video
@@ -180,40 +183,8 @@ export function ClipEditorView(props: ClipEditorViewProps) {
           </div>
         </div>
 
-        {/* 3-Column Studio Workspace */}
+        {/* Estudio: vista previa + un solo panel a la derecha */}
         <div className="flex-1 min-h-0 flex">
-          <LeftSidebar
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            settings={settings}
-            duration={duration}
-            hasMediaOrDemo={hasMedia || isDemo}
-            hasBgm={hasBgm}
-            bgmName={bgmName}
-            trackingFaces={trackingFaces}
-            faceTrackProgress={faceTrackProgress}
-            faceTrackStatus={faceTrackStatus}
-            analyzingAudio={waveformLoading}
-            onUpdateSetting={updateSetting}
-            onApplySubtitlePreset={applySubtitlePreset}
-            onTrimStartChange={handleTrimStartChange}
-            onTrimEndChange={handleTrimEndChange}
-            onDetectSilences={handleDetectSilences}
-            onRunAudioCleanup={handleRunAudioCleanup}
-            cleanupAnalyzing={cleanupAnalyzing}
-            onDetectFillers={handleDetectFillers}
-            onToggleFillerMark={handleToggleFillerMark}
-            onResetFraming={() =>
-              setSettings((prev) => ({ ...prev, zoom: 100, panX: 0, panY: 0 }))
-            }
-            onResetColor={() =>
-              setSettings((prev) => ({ ...prev, bright: 100, contrast: 100, sat: 100 }))
-            }
-            onRemoveBgm={handleRemoveBgm}
-            onRunFaceTracking={handleRunFaceTracking}
-            onClearFaceTracking={handleClearFaceTracking}
-          />
-
           <PreviewStage
             canvasRef={canvasRef}
             ratio={settings.ratio}
@@ -251,26 +222,92 @@ export function ClipEditorView(props: ClipEditorViewProps) {
             onSetOut={handleSetOut}
           />
 
-          <RightSidebar
-            subtitles={subtitles}
-            selectedSubId={selectedSubId}
-            currentTime={currentTime}
-            duration={duration}
-            hasMediaOrDemo={hasMedia || isDemo}
-            transcribing={transcribing}
-            transcribeProgress={transcribeProgress}
-            transcribeStatus={transcribeStatus}
-            onTranscribeAudio={handleTranscribeAudio}
-            onSelectSub={setSelectedSubId}
-            onSeekTo={seekTo}
-            onAddSub={handleAddSub}
-            onOpenScriptModal={() => setScriptModalOpen(true)}
-            onExportSrt={handleExportSrt}
-            onUpdateSub={handleUpdateSub}
-            onSplitSub={handleSplitSub}
-            onMergeNextSub={handleMergeNextSub}
-            onDeleteSub={handleDeleteSub}
-          />
+          {/* Panel único con pestañas: Subtítulos (textos) y Ajustes */}
+          <div className="w-[344px] shrink-0 bg-[#12151c] border-l border-white/[0.06] flex flex-col min-h-0">
+            <div
+              className="flex border-b border-white/[0.06] bg-[#0e1118]"
+              role="tablist"
+              aria-label="Panel del editor"
+            >
+              {(
+                [
+                  { id: 'subs', label: 'Subtítulos' },
+                  { id: 'ajustes', label: 'Ajustes' },
+                ] as Array<{ id: 'subs' | 'ajustes'; label: string }>
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={panelTab === tab.id}
+                  onClick={() => setPanelTab(tab.id)}
+                  className={`flex-1 py-3 text-sm font-semibold transition-colors cursor-pointer ${
+                    panelTab === tab.id
+                      ? 'text-white bg-blue-600/15 shadow-[inset_0_-2px_0_0] shadow-blue-500'
+                      : 'text-slate-400 hover:text-slate-100'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex-1 min-h-0 flex flex-col [&>aside]:w-full [&>aside]:border-l-0 [&>aside]:border-r-0 [&>aside]:flex-1">
+              {panelTab === 'subs' ? (
+                <RightSidebar
+                  subtitles={subtitles}
+                  selectedSubId={selectedSubId}
+                  currentTime={currentTime}
+                  duration={duration}
+                  hasMediaOrDemo={hasMedia || isDemo}
+                  transcribing={transcribing}
+                  transcribeProgress={transcribeProgress}
+                  transcribeStatus={transcribeStatus}
+                  onTranscribeAudio={handleTranscribeAudio}
+                  onSelectSub={setSelectedSubId}
+                  onSeekTo={seekTo}
+                  onAddSub={handleAddSub}
+                  onOpenScriptModal={() => setScriptModalOpen(true)}
+                  onExportSrt={handleExportSrt}
+                  onUpdateSub={handleUpdateSub}
+                  onSplitSub={handleSplitSub}
+                  onMergeNextSub={handleMergeNextSub}
+                  onDeleteSub={handleDeleteSub}
+                />
+              ) : (
+                <LeftSidebar
+                  activeTab={activeTab}
+                  onTabChange={setActiveTab}
+                  settings={settings}
+                  duration={duration}
+                  hasMediaOrDemo={hasMedia || isDemo}
+                  hasBgm={hasBgm}
+                  bgmName={bgmName}
+                  trackingFaces={trackingFaces}
+                  faceTrackProgress={faceTrackProgress}
+                  faceTrackStatus={faceTrackStatus}
+                  analyzingAudio={waveformLoading}
+                  onUpdateSetting={updateSetting}
+                  onApplySubtitlePreset={applySubtitlePreset}
+                  onTrimStartChange={handleTrimStartChange}
+                  onTrimEndChange={handleTrimEndChange}
+                  onDetectSilences={handleDetectSilences}
+                  onRunAudioCleanup={handleRunAudioCleanup}
+                  cleanupAnalyzing={cleanupAnalyzing}
+                  onDetectFillers={handleDetectFillers}
+                  onToggleFillerMark={handleToggleFillerMark}
+                  onResetFraming={() =>
+                    setSettings((prev) => ({ ...prev, zoom: 100, panX: 0, panY: 0 }))
+                  }
+                  onResetColor={() =>
+                    setSettings((prev) => ({ ...prev, bright: 100, contrast: 100, sat: 100 }))
+                  }
+                  onRemoveBgm={handleRemoveBgm}
+                  onRunFaceTracking={handleRunFaceTracking}
+                  onClearFaceTracking={handleClearFaceTracking}
+                />
+              )}
+            </div>
+          </div>
         </div>
 
         <Timeline

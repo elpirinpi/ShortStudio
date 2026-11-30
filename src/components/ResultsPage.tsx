@@ -21,6 +21,7 @@ import {
 import { ClipProject, GeneratedClip } from '../types/editor';
 import { getEffectiveOutputDuration } from '../utils/clipTiming';
 import { exportSubtitlesToSRT, formatTime } from '../utils/srt';
+import { WizardSteps } from './WizardSteps';
 
 interface ResultsPageProps {
   project: ClipProject | null;
@@ -38,6 +39,7 @@ interface ResultsPageProps {
   onEditClipInStudio: (projectId: string, clipId: string) => void;
   onScheduleClip: (projectId: string, clipId: string) => void;
   onBackToProjects: () => void;
+  onNewProject?: () => void;
 }
 
 function ClipPreviewPlayer({
@@ -139,6 +141,7 @@ export function ResultsPage({
   onEditClipInStudio,
   onScheduleClip,
   onBackToProjects,
+  onNewProject,
 }: ResultsPageProps) {
   const [editingClipId, setEditingClipId] = useState<string | null>(null);
   const [draftClipTitle, setDraftClipTitle] = useState('');
@@ -212,6 +215,15 @@ export function ResultsPage({
   return (
     <main className="flex-1 overflow-y-auto bg-[#0b0d12] p-6 sm:p-8">
       <div className="max-w-6xl mx-auto space-y-7">
+        <WizardSteps current={3} />
+        <div className="text-center space-y-1.5">
+          <h1 className="text-2xl font-bold tracking-tight text-white">
+            ¡Tus clips están listos!
+          </h1>
+          <p className="text-sm text-slate-400">
+            {project.clips.length} clips creados de «{project.title}»
+          </p>
+        </div>
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.06] pb-5">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs text-slate-400">
@@ -285,6 +297,16 @@ export function ResultsPage({
             >
               Proyectos
             </button>
+            {onNewProject && (
+              <button
+                type="button"
+                onClick={onNewProject}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 cursor-pointer whitespace-nowrap transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Crear otro vídeo</span>
+              </button>
+            )}
           </div>
         </div>
 
