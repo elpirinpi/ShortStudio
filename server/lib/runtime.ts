@@ -165,6 +165,10 @@ export async function ensureYtDlp(forceRefresh = false): Promise<string> {
  * detecta ese bloqueo, llama esto y reintenta con el motor fresco.
  */
 export async function refreshYtDlp(): Promise<string> {
+  // El reintento tras un bloqueo también le da otra oportunidad a Deno:
+  // si su preparación falló antes en esta sesión, que se vuelva a intentar
+  // (con la verificación de arranque y la reinstalación automática).
+  denoDownloadFailed = false;
   return ensureYtDlp(true);
 }
 
@@ -557,6 +561,16 @@ export async function ensureFfmpeg(opts?: EnsureRuntimeOptions): Promise<string>
   return 'ffmpeg';
 }
 
+/** Comprueba que un deno.exe realmente arranca (no basta con que exista). */
+async function verifyDenoRuns(denoExe: string): Promise<boolean> {
+  try {
+    await runProcess(denoExe, ['--version'], { timeoutMs: 15000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function ensureDenoOnWindows(): Promise<string | null> {
   if (!IS_WINDOWS) return null;
   if (cachedDenoPath && fs.existsSync(cachedDenoPath)) return cachedDenoPath;
@@ -568,45 +582,62 @@ export async function ensureDenoOnWindows(): Promise<string | null> {
   ];
   for (const c of candidates) {
     if (fs.existsSync(c)) {
-      cachedDenoPath = c;
-      return c;
+      // Un deno mal descomprimido (la descompresión es el paso frágil en
+      // Windows 10) existe pero no arranca: verificarlo siempre y, si no
+      // responde, borrarlo para reinstalarlo limpio más abajo.
+      if (await verifyDenoRuns(c)) {
+        cachedDenoPath = c;
+        return c;
+      }
+      try {
+        await fs.promises.rm(c, { force: true });
+      } catch {
+        // si no se puede borrar, al menos no se usa
+      }
     }
   }
 
   if (denoDownloadFailed) {
     // Deno is optional: a failed preparation is remembered for this
     // process instead of being retried on every download attempt.
+    // (refreshYtDlp limpia esta marca para darle otra oportunidad.)
     return null;
   }
 
-  fs.mkdirSync(binDir, { recursive: true });
+  // Descargar y descomprimir; si el resultado no arranca, un segundo
+  // intento limpio antes de darlo por perdido (mismo patrón que FFmpeg).
   const targetDeno = path.join(binDir, 'deno.exe');
-  const tmpZip = path.join(os.tmpdir(), `ss_deno_${Date.now()}.zip`);
-  try {
-    const resp = await fetch(DENO_WIN_ZIP_URL, {
-      redirect: 'follow',
-      signal: AbortSignal.timeout(60000),
-    });
-    if (!resp.ok || !resp.body) {
-      denoDownloadFailed = true;
-      return null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    fs.mkdirSync(binDir, { recursive: true });
+    const tmpZip = path.join(os.tmpdir(), `ss_deno_${Date.now()}.zip`);
+    try {
+      const resp = await fetch(DENO_WIN_ZIP_URL, {
+        redirect: 'follow',
+        signal: AbortSignal.timeout(60000),
+      });
+      if (!resp.ok || !resp.body) {
+        continue;
+      }
+      await fs.promises.writeFile(tmpZip, Buffer.from(await resp.arrayBuffer()));
+      const extractedDenoZip = await extractZipWindows(tmpZip, binDir);
+      if (!extractedDenoZip || !fs.existsSync(targetDeno)) {
+        continue;
+      }
+      if (await verifyDenoRuns(targetDeno)) {
+        await recordBinaryHash('deno', targetDeno, binDir).catch(() => {});
+        cachedDenoPath = targetDeno;
+        return targetDeno;
+      }
+      try {
+        await fs.promises.rm(targetDeno, { force: true });
+      } catch {
+        // ignore: el siguiente intento parte de cero
+      }
+    } catch {
+      // optional: se reintenta una vez y luego se da por perdido
+    } finally {
+      fs.promises.rm(tmpZip, { force: true }).catch(() => {});
     }
-    await fs.promises.writeFile(tmpZip, Buffer.from(await resp.arrayBuffer()));
-    const extractedDenoZip = await extractZipWindows(tmpZip, binDir);
-    if (!extractedDenoZip) {
-      denoDownloadFailed = true;
-      return null;
-    }
-    if (fs.existsSync(targetDeno)) {
-      await recordBinaryHash('deno', targetDeno, binDir).catch(() => {});
-      cachedDenoPath = targetDeno;
-      return targetDeno;
-    }
-  } catch {
-    denoDownloadFailed = true;
-    // optional
-  } finally {
-    fs.promises.rm(tmpZip, { force: true }).catch(() => {});
   }
   denoDownloadFailed = true;
   return null;
