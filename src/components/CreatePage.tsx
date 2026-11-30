@@ -1,8 +1,10 @@
 import React, { useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Cpu,
   Download,
   ExternalLink,
@@ -10,7 +12,9 @@ import {
   FolderDown,
   Link2,
   LoaderCircle,
+  Minus,
   Play,
+  Plus,
   Scissors,
   Upload,
   Video,
@@ -27,6 +31,7 @@ import {
 } from '../types/editor';
 import { formatTime } from '../utils/srt';
 import { ConnectorStatus, isRunningInIframe } from '../utils/windowsConnector';
+import { WizardSteps } from './WizardSteps';
 
 /** Segundos → texto para los campos de impacto: «12» o «12:30». */
 export function formatMinuteInput(sec: number | null | undefined): string {
@@ -115,6 +120,8 @@ export function CreatePage({
   onRunDemoProject,
 }: CreatePageProps) {
   const [dragging, setDragging] = useState(false);
+  const [step, setStep] = useState<1 | 2>(1);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [focusStartText, setFocusStartText] = useState(() =>
     formatMinuteInput(config.focusStartSec)
   );
@@ -136,33 +143,60 @@ export function CreatePage({
     }
   };
 
+  const clipCount = Math.min(20, Math.max(1, config.clipCount ?? 5));
+
+  const progressBlock = analyzing ? (
+    <div className="bg-[#12151c] border border-blue-500/30 rounded-2xl p-5 space-y-2.5">
+      <div className="flex items-center justify-between text-xs">
+        <span className="inline-flex items-center gap-2 font-medium text-white">
+          <LoaderCircle className="w-3.5 h-3.5 text-blue-400 animate-spin" />
+          <span>{analysisStep}</span>
+        </span>
+        <span className="font-mono-tabular text-blue-400 font-semibold">{analysisProgress}%</span>
+      </div>
+      <div className="h-1.5 bg-[#0b0d12] rounded-full overflow-hidden">
+        <div
+          className="h-full bg-blue-500 transition-[width] duration-200"
+          style={{ width: `${analysisProgress}%` }}
+        />
+      </div>
+    </div>
+  ) : null;
+
+  const errorBlock = errorMsg ? (
+    <div className="flex items-start gap-2.5 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-200">
+      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+      <span>{errorMsg}</span>
+    </div>
+  ) : null;
+
   return (
     <main className="flex-1 overflow-y-auto bg-[#0b0d12] p-6 sm:p-8">
-      <div className="max-w-6xl mx-auto space-y-7">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.06] pb-5">
-          <div className="space-y-1.5">
-            <h1 className="text-xl font-bold tracking-tight text-white">
-              Crear clips con IA local gratuita
-            </h1>
-            <p className="text-xs text-slate-400">
-              Sube o graba tu video largo. El análisis acústico, la transcripción Whisper y la
-              edición 1080p corren en tu navegador sin costo.
-            </p>
+      <div className="max-w-5xl mx-auto space-y-8">
+        <div className="space-y-4">
+          <WizardSteps current={step} />
+          <div className="flex justify-center">
+            <button
+              type="button"
+              disabled={analyzing}
+              onClick={onRunDemoProject}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-medium text-slate-400 bg-[#12151c] border border-white/[0.07] hover:text-slate-100 hover:bg-[#1d222e] disabled:opacity-45 cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <Play className="w-3 h-3 text-blue-400" />
+              <span>Probar proyecto demo</span>
+            </button>
           </div>
-          <button
-            type="button"
-            disabled={analyzing}
-            onClick={onRunDemoProject}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-slate-200 bg-[#161a23] border border-white/[0.07] hover:bg-[#1d222e] disabled:opacity-45 cursor-pointer whitespace-nowrap transition-colors"
-          >
-            <Play className="w-3.5 h-3.5 text-blue-400" />
-            <span>Probar Proyecto Demo</span>
-          </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
-          {/* Left Column: Media Import & Live Analysis */}
-          <div className="lg:col-span-7 flex flex-col gap-6">
+        {step === 1 && (
+          <div className="max-w-3xl mx-auto space-y-6">
+            <div className="text-center space-y-2">
+              <h1 className="text-2xl font-bold tracking-tight text-white">Sube tu vídeo</h1>
+              <p className="text-sm text-slate-400">
+                El análisis y la edición corren en tu equipo, sin costo.
+              </p>
+            </div>
+
             <input
               ref={fileInputRef}
               type="file"
@@ -188,18 +222,18 @@ export function CreatePage({
                 const file = e.dataTransfer.files?.[0];
                 if (file) onSelectFile(file);
               }}
-              className={`rounded-2xl border border-dashed p-9 text-center transition-colors flex flex-col items-center gap-4 ${
+              className={`rounded-3xl border border-dashed p-10 text-center transition-colors flex flex-col items-center gap-4 ${
                 dragging
                   ? 'border-blue-500 bg-blue-500/10'
                   : 'border-white/[0.12] bg-[#12151c] hover:border-white/[0.2] hover:bg-[#141821]'
               }`}
             >
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center">
-                <Upload className="w-5 h-5 text-blue-400" />
+              <div className="w-14 h-14 rounded-2xl bg-blue-500/10 flex items-center justify-center">
+                <Upload className="w-6 h-6 text-blue-400" />
               </div>
               <div className="space-y-1.5 max-w-sm">
-                <p className="text-sm font-semibold text-white">
-                  Arrastra tu video aquí o selecciónalo desde tu equipo
+                <p className="text-base font-semibold text-white">
+                  Suelta el vídeo aquí o pega un enlace abajo
                 </p>
                 <p className="text-xs text-slate-400">
                   Compatible con MP4, MOV y WebM. El archivo se guarda localmente en IndexedDB.
@@ -210,19 +244,19 @@ export function CreatePage({
                   type="button"
                   disabled={analyzing}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-45 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-45 cursor-pointer transition-colors"
                 >
-                  <FileVideo className="w-3.5 h-3.5" />
-                  <span>Elegir Archivo</span>
+                  <FileVideo className="w-4 h-4" />
+                  <span>Elegir archivo</span>
                 </button>
                 <button
                   type="button"
                   disabled={analyzing}
                   onClick={onOpenRecorder}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-200 bg-[#181c25] hover:bg-[#202633] disabled:opacity-45 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium text-slate-200 bg-[#181c25] hover:bg-[#202633] disabled:opacity-45 cursor-pointer transition-colors"
                 >
-                  <Video className="w-3.5 h-3.5 text-rose-400" />
-                  <span>Grabar Cámara / Pantalla</span>
+                  <Video className="w-4 h-4 text-rose-400" />
+                  <span>Grabar cámara / pantalla</span>
                 </button>
               </div>
             </div>
@@ -230,7 +264,7 @@ export function CreatePage({
             {/* Direct / YouTube URL Import */}
             <form
               onSubmit={handleUrlSubmit}
-              className="bg-[#12151c] border border-white/[0.06] rounded-2xl p-5 flex flex-col gap-3.5"
+              className="bg-[#12151c] border border-white/[0.06] rounded-3xl p-5 flex flex-col gap-3.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-medium text-slate-200">
@@ -334,15 +368,15 @@ export function CreatePage({
                   {isDesktopApp
                     ? 'Motor PC integrado: los enlaces se descargan en 1080p MP4, se guardan automáticamente en Descargas\\ShortStudio y entran directo al editor.'
                     : connectorStatus.connected
-                    ? 'Conector Windows activo: los enlaces se descargan en 1080p MP4 directo a Descargas\\ShortStudio y entran al editor sin cookies.'
-                    : 'Usa el Conector Windows (1 clic) para descargar enlaces de YouTube directamente a tu carpeta Descargas en MP4 sin cookies ni capturas.'}
+                      ? 'Conector Windows activo: los enlaces se descargan en 1080p MP4 directo a Descargas\\ShortStudio y entran al editor sin cookies.'
+                      : 'Usa el Conector Windows (1 clic) para descargar enlaces de YouTube directamente a tu carpeta Descargas en MP4 sin cookies ni capturas.'}
                 </p>
               )}
             </form>
 
             {/* Staged Media Card */}
             {stagedMedia && (
-              <div className="bg-[#12151c] border border-white/[0.06] rounded-2xl p-5 flex flex-wrap items-center gap-4">
+              <div className="bg-[#12151c] border border-white/[0.06] rounded-3xl p-5 flex flex-wrap items-center gap-4">
                 <div className="w-24 h-16 rounded-xl bg-[#0b0d12] overflow-hidden shrink-0 flex items-center justify-center">
                   {stagedMedia.thumbnailDataUrl ? (
                     <img
@@ -355,9 +389,7 @@ export function CreatePage({
                   )}
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-sm font-semibold text-white truncate">
-                    {stagedMedia.name}
-                  </p>
+                  <p className="text-sm font-semibold text-white truncate">{stagedMedia.name}</p>
                   <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-slate-400">
                     <span>
                       {stagedMedia.width}×{stagedMedia.height}
@@ -385,237 +417,72 @@ export function CreatePage({
               </div>
             )}
 
-            {/* Analysis Progress */}
-            {analyzing && (
-              <div className="bg-[#12151c] border border-blue-500/30 rounded-2xl p-5 space-y-2.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-2 font-medium text-white">
-                    <LoaderCircle className="w-3.5 h-3.5 text-blue-400 animate-spin" />
-                    <span>{analysisStep}</span>
-                  </span>
-                  <span className="font-mono-tabular text-blue-400 font-semibold">
-                    {analysisProgress}%
-                  </span>
-                </div>
-                <div className="h-1.5 bg-[#0b0d12] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-blue-500 transition-[width] duration-200"
-                    style={{ width: `${analysisProgress}%` }}
-                  />
-                </div>
-              </div>
-            )}
+            {progressBlock}
+            {errorBlock}
 
-            {errorMsg && (
-              <div className="flex items-start gap-2.5 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-200">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
-                <span>{errorMsg}</span>
+            {stagedMedia && (
+              <div className="space-y-3 pt-1">
+                <button
+                  type="button"
+                  disabled={analyzing}
+                  onClick={() => setStep(2)}
+                  className="w-full inline-flex items-center justify-center gap-2 py-4 px-4 rounded-2xl text-base font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <span>Continuar</span>
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={analyzing}
+                  onClick={onStartManualClips}
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-100 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <Scissors className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Prefiero crear los clips manualmente</span>
+                </button>
               </div>
             )}
           </div>
+        )}
 
-          {/* Right Column: Configuration */}
-          <div className="lg:col-span-5 bg-[#12151c] border border-white/[0.06] rounded-2xl divide-y divide-white/[0.06]">
-            <div className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-slate-200">Motor de IA Local (Gratis)</h2>
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
-                  <Cpu className="w-3 h-3" />
-                  <span>0 USD</span>
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-1 bg-[#0b0d12] p-1 rounded-xl">
+        {step === 2 && (
+          <div className="max-w-3xl mx-auto space-y-6">
+            {stagedMedia && (
+              <div className="flex items-center gap-3 bg-[#12151c] border border-white/[0.06] rounded-2xl px-4 py-3">
+                <div className="w-14 h-10 rounded-lg bg-[#0b0d12] overflow-hidden shrink-0 flex items-center justify-center">
+                  {stagedMedia.thumbnailDataUrl ? (
+                    <img
+                      src={stagedMedia.thumbnailDataUrl}
+                      alt={stagedMedia.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <FileVideo className="w-5 h-5 text-slate-500" />
+                  )}
+                </div>
+                <p className="min-w-0 flex-1 truncate text-sm font-medium text-white">
+                  {stagedMedia.name}
+                  <span className="text-slate-500 font-normal">
+                    {' '}
+                    · {formatTime(stagedMedia.duration)}
+                  </span>
+                </p>
                 <button
                   type="button"
                   disabled={analyzing}
-                  onClick={() => onChangeAiEngine('whisper-local')}
-                  className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    appSettings.aiEngine === 'whisper-local'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-400 hover:text-slate-100'
-                  }`}
+                  onClick={() => setStep(1)}
+                  className="text-xs font-medium text-blue-400 hover:text-blue-300 disabled:opacity-45 cursor-pointer whitespace-nowrap"
                 >
-                  Whisper Local + Señales
-                </button>
-                <button
-                  type="button"
-                  disabled={analyzing}
-                  onClick={() => onChangeAiEngine('acoustic-fast')}
-                  className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    appSettings.aiEngine === 'acoustic-fast'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-400 hover:text-slate-100'
-                  }`}
-                >
-                  Señales Acústicas (Rápido)
+                  Cambiar vídeo
                 </button>
               </div>
-            </div>
+            )}
 
-            <div className="p-5 space-y-3">
-              <h2 className="text-xs font-semibold text-slate-200">
-                Perfiles Comerciales (1 clic)
-              </h2>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    {
-                      label: 'Podcast / Entrevista',
-                      ratio: '9:16' as TargetRatio,
-                      framing: 'cover' as FitMode,
-                      preset: 'hormozi' as SubtitlePresetId,
-                      face: true,
-                    },
-                    {
-                      label: 'Hook Viral Rápido',
-                      ratio: '9:16' as TargetRatio,
-                      framing: 'cover' as FitMode,
-                      preset: 'mrbeast' as SubtitlePresetId,
-                      face: true,
-                    },
-                    {
-                      label: 'Tutorial / Pantalla',
-                      ratio: '9:16' as TargetRatio,
-                      framing: 'blur' as FitMode,
-                      preset: 'capcut' as SubtitlePresetId,
-                      face: false,
-                    },
-                    {
-                      label: 'Marca Personal / Ads',
-                      ratio: '1:1' as TargetRatio,
-                      framing: 'cover' as FitMode,
-                      preset: 'glass' as SubtitlePresetId,
-                      face: true,
-                    },
-                  ]
-                ).map((tpl) => (
-                  <button
-                    key={tpl.label}
-                    type="button"
-                    disabled={analyzing}
-                    onClick={() => {
-                      onUpdateConfig('ratio', tpl.ratio);
-                      onUpdateConfig('framing', tpl.framing);
-                      onUpdateConfig('subtitlePreset', tpl.preset);
-                      onUpdateConfig('autoFaceTrack', tpl.face);
-                    }}
-                    className="py-2 px-3 rounded-xl text-left text-[11px] font-medium bg-[#0b0d12]/80 text-slate-300 hover:bg-[#191f2c] hover:text-white transition-colors cursor-pointer truncate"
-                  >
-                    {tpl.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="p-5 space-y-3.5">
-              <h2 className="text-xs font-semibold text-slate-200">Formato y Encuadre</h2>
-              <div className="grid grid-cols-3 gap-1 bg-[#0b0d12] p-1 rounded-xl">
-                {(
-                  [
-                    { id: '9:16', label: '9:16 Short' },
-                    { id: '1:1', label: '1:1 Feed' },
-                    { id: '16:9', label: '16:9 Horiz.' },
-                  ] as Array<{ id: TargetRatio; label: string }>
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={analyzing}
-                    onClick={() => onUpdateConfig('ratio', item.id)}
-                    className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                      config.ratio === item.id
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-400 hover:text-slate-100'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-3 gap-1 bg-[#0b0d12] p-1 rounded-xl">
-                {(
-                  [
-                    { id: 'cover', label: 'Llenar' },
-                    { id: 'blur', label: 'Fondo Blur' },
-                    { id: 'fit', label: 'Cine' },
-                  ] as Array<{ id: FitMode; label: string }>
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    disabled={analyzing}
-                    onClick={() => onUpdateConfig('framing', f.id)}
-                    className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                      config.framing === f.id
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-400 hover:text-slate-100'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="p-5 space-y-3.5">
-              <h2 className="text-xs font-semibold text-slate-200">Clips y Subtítulos</h2>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[11px] text-slate-400">Duración objetivo</span>
-                  <select
-                    value={config.targetDuration}
-                    disabled={analyzing}
-                    onChange={(e) =>
-                      onUpdateConfig('targetDuration', e.target.value as TargetDuration)
-                    }
-                    className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
-                  >
-                    <option value="auto">Automático</option>
-                    <option value="<30s">Menos de 30s</option>
-                    <option value="30-60s">30s a 60s</option>
-                  </select>
-                </label>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[11px] text-slate-400">Idioma del audio</span>
-                  <select
-                    value={config.language}
-                    disabled={analyzing}
-                    onChange={(e) => onUpdateConfig('language', e.target.value)}
-                    className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
-                  >
-                    <option value="es">Español</option>
-                    <option value="en">Inglés</option>
-                    <option value="pt">Portugués</option>
-                    <option value="auto">Detectar automático</option>
-                  </select>
-                </label>
-              </div>
-
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-slate-400">Cantidad de shorts a generar</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={20}
-                  step={1}
-                  value={config.clipCount ?? 5}
-                  disabled={analyzing}
-                  onChange={(e) => {
-                    const n = parseInt(e.target.value, 10);
-                    onUpdateConfig(
-                      'clipCount',
-                      Number.isNaN(n) ? 5 : Math.min(20, Math.max(1, n))
-                    );
-                  }}
-                  className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-slate-400">
-                  ¿Qué momentos quieres? (opcional)
+            {/* Lo esencial, siempre visible */}
+            <div className="bg-[#12151c] border border-white/[0.06] rounded-3xl p-6 sm:p-7 space-y-6">
+              <label className="flex flex-col gap-2.5">
+                <span className="text-xl font-bold tracking-tight text-white">
+                  ¿Qué momentos quieres?
                 </span>
                 <input
                   type="text"
@@ -623,116 +490,348 @@ export function CreatePage({
                   value={config.focusKeywords ?? ''}
                   disabled={analyzing}
                   onChange={(e) => onUpdateConfig('focusKeywords', e.target.value)}
-                  className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+                  className="w-full bg-[#0b0d12] border border-white/[0.08] rounded-2xl px-4 py-3.5 text-sm text-slate-100 focus:outline-none focus:border-blue-500/70"
                 />
-                <span className="text-[10px] leading-relaxed text-slate-500">
-                  Escribe palabras o temas y la app buscará esos momentos en lo que se
-                  dice en el vídeo, y los elegirá primero.
+                <span className="text-xs leading-relaxed text-slate-500">
+                  Opcional. Escribe palabras o temas y la app buscará esos momentos en lo que
+                  se dice en el vídeo, y los elegirá primero. Si lo dejas vacío, la app elige
+                  los mejores momentos por su cuenta.
                 </span>
               </label>
 
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-slate-400">
-                  Momentos de mayor impacto (opcional)
-                </span>
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="Desde · ej. 12:30"
-                    value={focusStartText}
-                    disabled={analyzing}
-                    onChange={(e) => {
-                      setFocusStartText(e.target.value);
-                      onUpdateConfig('focusStartSec', parseMinuteInput(e.target.value));
-                    }}
-                    className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
-                  />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="Hasta · ej. 15:00"
-                    value={focusEndText}
-                    disabled={analyzing}
-                    onChange={(e) => {
-                      setFocusEndText(e.target.value);
-                      onUpdateConfig('focusEndSec', parseMinuteInput(e.target.value));
-                    }}
-                    className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
-                  />
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.06] pt-6">
+                <span className="text-sm font-medium text-slate-200">Cantidad de shorts</span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    aria-label="Menos shorts"
+                    disabled={analyzing || clipCount <= 1}
+                    onClick={() => onUpdateConfig('clipCount', Math.max(1, clipCount - 1))}
+                    className="w-11 h-11 rounded-xl border border-white/[0.12] flex items-center justify-center text-slate-200 hover:bg-white/[0.05] disabled:opacity-40 cursor-pointer transition-colors"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="w-10 text-center text-2xl font-bold font-mono-tabular text-white">
+                    {clipCount}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Más shorts"
+                    disabled={analyzing || clipCount >= 20}
+                    onClick={() => onUpdateConfig('clipCount', Math.min(20, clipCount + 1))}
+                    className="w-11 h-11 rounded-xl border border-white/[0.12] flex items-center justify-center text-slate-200 hover:bg-white/[0.05] disabled:opacity-40 cursor-pointer transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
                 </div>
-                <span className="text-[10px] leading-relaxed text-slate-500">
-                  Si marcas un tramo, los shorts saldrán primero de ahí. Déjalo vacío para
-                  que la app elija de todo el vídeo. Formato: minutos o min:seg.
-                </span>
               </div>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-slate-400">Plantilla inicial de subtítulos</span>
-                <select
-                  value={config.subtitlePreset}
-                  disabled={analyzing}
-                  onChange={(e) =>
-                    onUpdateConfig('subtitlePreset', e.target.value as SubtitlePresetId)
-                  }
-                  className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+              {/* Opciones avanzadas (plegadas) */}
+              <div className="border-t border-white/[0.06] pt-2">
+                <button
+                  type="button"
+                  aria-expanded={advancedOpen}
+                  onClick={() => setAdvancedOpen((v) => !v)}
+                  className="w-full flex items-center justify-between py-3 text-sm font-medium text-slate-300 hover:text-white cursor-pointer transition-colors"
                 >
-                  <option value="hormozi">Hormozi (Karaoke Amarillo)</option>
-                  <option value="mrbeast">MrBeast (Rebote Alto Impacto)</option>
-                  <option value="capcut">CapCut (Revelado + Píldora)</option>
-                  <option value="tiktok">TikTok (Caja Blanca Clásica)</option>
-                  <option value="glass">Cristal (Tarjeta Translúcida)</option>
-                  <option value="minimal">Minimal (Limpio)</option>
-                </select>
-              </label>
+                  <span>Opciones avanzadas</span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 transition-transform ${advancedOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
 
-              <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer pt-1">
-                <span>Incluir barra de retención</span>
-                <input
-                  type="checkbox"
-                  checked={config.generateProgressBar}
-                  disabled={analyzing}
-                  onChange={(e) => onUpdateConfig('generateProgressBar', e.target.checked)}
-                  className="w-4 h-4 accent-blue-500 cursor-pointer"
-                />
-              </label>
+                {advancedOpen && (
+                  <div className="space-y-7 pt-2 pb-2">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-xs font-semibold text-slate-200">
+                          Motor de IA Local (Gratis)
+                        </h2>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+                          <Cpu className="w-3 h-3" />
+                          <span>0 USD</span>
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1 bg-[#0b0d12] p-1 rounded-xl">
+                        <button
+                          type="button"
+                          disabled={analyzing}
+                          onClick={() => onChangeAiEngine('whisper-local')}
+                          className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                            appSettings.aiEngine === 'whisper-local'
+                              ? 'bg-blue-600 text-white'
+                              : 'text-slate-400 hover:text-slate-100'
+                          }`}
+                        >
+                          Whisper Local + Señales
+                        </button>
+                        <button
+                          type="button"
+                          disabled={analyzing}
+                          onClick={() => onChangeAiEngine('acoustic-fast')}
+                          className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                            appSettings.aiEngine === 'acoustic-fast'
+                              ? 'bg-blue-600 text-white'
+                              : 'text-slate-400 hover:text-slate-100'
+                          }`}
+                        >
+                          Señales Acústicas (Rápido)
+                        </button>
+                      </div>
+                    </div>
 
-              <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
-                <span>Seguimiento automático de rostro</span>
-                <input
-                  type="checkbox"
-                  checked={config.autoFaceTrack}
-                  disabled={analyzing}
-                  onChange={(e) => onUpdateConfig('autoFaceTrack', e.target.checked)}
-                  className="w-4 h-4 accent-blue-500 cursor-pointer"
-                />
-              </label>
+                    <div className="space-y-3">
+                      <h2 className="text-xs font-semibold text-slate-200">
+                        Perfiles Comerciales (1 clic)
+                      </h2>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(
+                          [
+                            {
+                              label: 'Podcast / Entrevista',
+                              ratio: '9:16' as TargetRatio,
+                              framing: 'cover' as FitMode,
+                              preset: 'hormozi' as SubtitlePresetId,
+                              face: true,
+                            },
+                            {
+                              label: 'Hook Viral Rápido',
+                              ratio: '9:16' as TargetRatio,
+                              framing: 'cover' as FitMode,
+                              preset: 'mrbeast' as SubtitlePresetId,
+                              face: true,
+                            },
+                            {
+                              label: 'Tutorial / Pantalla',
+                              ratio: '9:16' as TargetRatio,
+                              framing: 'blur' as FitMode,
+                              preset: 'capcut' as SubtitlePresetId,
+                              face: false,
+                            },
+                            {
+                              label: 'Marca Personal / Ads',
+                              ratio: '1:1' as TargetRatio,
+                              framing: 'cover' as FitMode,
+                              preset: 'glass' as SubtitlePresetId,
+                              face: true,
+                            },
+                          ]
+                        ).map((tpl) => (
+                          <button
+                            key={tpl.label}
+                            type="button"
+                            disabled={analyzing}
+                            onClick={() => {
+                              onUpdateConfig('ratio', tpl.ratio);
+                              onUpdateConfig('framing', tpl.framing);
+                              onUpdateConfig('subtitlePreset', tpl.preset);
+                              onUpdateConfig('autoFaceTrack', tpl.face);
+                            }}
+                            className="py-2 px-3 rounded-xl text-left text-[11px] font-medium bg-[#0b0d12]/80 text-slate-300 hover:bg-[#191f2c] hover:text-white transition-colors cursor-pointer truncate"
+                          >
+                            {tpl.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-3.5">
+                      <h2 className="text-xs font-semibold text-slate-200">Formato y Encuadre</h2>
+                      <div className="grid grid-cols-3 gap-1 bg-[#0b0d12] p-1 rounded-xl">
+                        {(
+                          [
+                            { id: '9:16', label: '9:16 Short' },
+                            { id: '1:1', label: '1:1 Feed' },
+                            { id: '16:9', label: '16:9 Horiz.' },
+                          ] as Array<{ id: TargetRatio; label: string }>
+                        ).map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            disabled={analyzing}
+                            onClick={() => onUpdateConfig('ratio', item.id)}
+                            className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                              config.ratio === item.id
+                                ? 'bg-blue-600 text-white'
+                                : 'text-slate-400 hover:text-slate-100'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1 bg-[#0b0d12] p-1 rounded-xl">
+                        {(
+                          [
+                            { id: 'cover', label: 'Llenar' },
+                            { id: 'blur', label: 'Fondo Blur' },
+                            { id: 'fit', label: 'Cine' },
+                          ] as Array<{ id: FitMode; label: string }>
+                        ).map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            disabled={analyzing}
+                            onClick={() => onUpdateConfig('framing', f.id)}
+                            className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                              config.framing === f.id
+                                ? 'bg-blue-600 text-white'
+                                : 'text-slate-400 hover:text-slate-100'
+                            }`}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-3.5">
+                      <h2 className="text-xs font-semibold text-slate-200">Clips y Subtítulos</h2>
+                      <div className="grid grid-cols-2 gap-3">
+                        <label className="flex flex-col gap-1.5">
+                          <span className="text-[11px] text-slate-400">Duración objetivo</span>
+                          <select
+                            value={config.targetDuration}
+                            disabled={analyzing}
+                            onChange={(e) =>
+                              onUpdateConfig('targetDuration', e.target.value as TargetDuration)
+                            }
+                            className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+                          >
+                            <option value="auto">Automático</option>
+                            <option value="<30s">Menos de 30s</option>
+                            <option value="30-60s">30s a 60s</option>
+                          </select>
+                        </label>
+
+                        <label className="flex flex-col gap-1.5">
+                          <span className="text-[11px] text-slate-400">Idioma del audio</span>
+                          <select
+                            value={config.language}
+                            disabled={analyzing}
+                            onChange={(e) => onUpdateConfig('language', e.target.value)}
+                            className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+                          >
+                            <option value="es">Español</option>
+                            <option value="en">Inglés</option>
+                            <option value="pt">Portugués</option>
+                            <option value="auto">Detectar automático</option>
+                          </select>
+                        </label>
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <span className="text-[11px] text-slate-400">
+                          Momentos de mayor impacto (opcional)
+                        </span>
+                        <div className="grid grid-cols-2 gap-3">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="Desde · ej. 12:30"
+                            value={focusStartText}
+                            disabled={analyzing}
+                            onChange={(e) => {
+                              setFocusStartText(e.target.value);
+                              onUpdateConfig('focusStartSec', parseMinuteInput(e.target.value));
+                            }}
+                            className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+                          />
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="Hasta · ej. 15:00"
+                            value={focusEndText}
+                            disabled={analyzing}
+                            onChange={(e) => {
+                              setFocusEndText(e.target.value);
+                              onUpdateConfig('focusEndSec', parseMinuteInput(e.target.value));
+                            }}
+                            className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+                          />
+                        </div>
+                        <span className="text-[10px] leading-relaxed text-slate-500">
+                          Si marcas un tramo, los shorts saldrán primero de ahí. Déjalo vacío
+                          para que la app elija de todo el vídeo. Formato: minutos o min:seg.
+                        </span>
+                      </div>
+
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-[11px] text-slate-400">
+                          Plantilla inicial de subtítulos
+                        </span>
+                        <select
+                          value={config.subtitlePreset}
+                          disabled={analyzing}
+                          onChange={(e) =>
+                            onUpdateConfig('subtitlePreset', e.target.value as SubtitlePresetId)
+                          }
+                          className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+                        >
+                          <option value="hormozi">Hormozi (Karaoke Amarillo)</option>
+                          <option value="mrbeast">MrBeast (Rebote Alto Impacto)</option>
+                          <option value="capcut">CapCut (Revelado + Píldora)</option>
+                          <option value="tiktok">TikTok (Caja Blanca Clásica)</option>
+                          <option value="glass">Cristal (Tarjeta Translúcida)</option>
+                          <option value="minimal">Minimal (Limpio)</option>
+                        </select>
+                      </label>
+
+                      <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer pt-1">
+                        <span>Incluir barra de retención</span>
+                        <input
+                          type="checkbox"
+                          checked={config.generateProgressBar}
+                          disabled={analyzing}
+                          onChange={(e) =>
+                            onUpdateConfig('generateProgressBar', e.target.checked)
+                          }
+                          className="w-4 h-4 accent-blue-500 cursor-pointer"
+                        />
+                      </label>
+
+                      <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+                        <span>Seguimiento automático de rostro</span>
+                        <input
+                          type="checkbox"
+                          checked={config.autoFaceTrack}
+                          disabled={analyzing}
+                          onChange={(e) => onUpdateConfig('autoFaceTrack', e.target.checked)}
+                          className="w-4 h-4 accent-blue-500 cursor-pointer"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="p-5 space-y-2.5">
+            {progressBlock}
+            {errorBlock}
+
+            <div className="flex flex-col-reverse sm:flex-row gap-3">
+              <button
+                type="button"
+                disabled={analyzing}
+                onClick={() => setStep(1)}
+                className="inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl text-sm font-medium text-slate-200 bg-[#12151c] border border-white/[0.08] hover:bg-[#1d222e] disabled:opacity-45 cursor-pointer transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Atrás</span>
+              </button>
               <button
                 type="button"
                 disabled={!stagedMedia || analyzing}
                 onClick={onAnalyze}
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-4 px-4 rounded-2xl text-base font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
-                <span>
-                  {analyzing ? 'Analizando video localmente...' : 'Analizar y Generar Clips'}
-                </span>
-                {!analyzing && <ArrowRight className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                disabled={!stagedMedia || analyzing}
-                onClick={onStartManualClips}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-medium text-slate-200 bg-[#181c25] hover:bg-[#202633] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
-              >
-                <Scissors className="w-3.5 h-3.5 text-blue-400" />
-                <span>Crear Clips Manualmente</span>
+                <span>{analyzing ? 'Analizando vídeo...' : 'Crear clips'}</span>
+                {!analyzing && <ArrowRight className="w-5 h-5" />}
               </button>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </main>
   );

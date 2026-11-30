@@ -28,6 +28,38 @@ export function useDesktopUpdates(notify: (msg: string) => void) {
     };
   }, [setDesktopUpdateState]);
 
+  // Comprobación automática y silenciosa: poco después de abrir, cada 6
+  // horas con la app abierta y al volver a la ventana (si pasó más de
+  // media hora). Así el aviso de nueva versión aparece solo, sin tener
+  // que recargar la app ni buscar a mano.
+  useEffect(() => {
+    const bridge = window.shortStudioDesktop;
+    if (!bridge?.isDesktop) return;
+    let mounted = true;
+    let lastCheck = 0;
+    const silentCheck = () => {
+      lastCheck = Date.now();
+      void bridge
+        .checkForUpdates()
+        .then((state) => {
+          if (mounted) setDesktopUpdateState(state);
+        })
+        .catch(() => {});
+    };
+    const startTimer = window.setTimeout(silentCheck, 30_000);
+    const interval = window.setInterval(silentCheck, 6 * 60 * 60 * 1000);
+    const onFocus = () => {
+      if (Date.now() - lastCheck > 30 * 60 * 1000) silentCheck();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      mounted = false;
+      window.clearTimeout(startTimer);
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [setDesktopUpdateState]);
+
   const handleCheckForUpdates = useCallback(() => {
     const bridge = window.shortStudioDesktop;
     if (!bridge?.isDesktop) return;
