@@ -18,7 +18,7 @@ import {
   type YtDlpControl,
   type YtDlpResult,
 } from '../lib/youtube.ts';
-import { BROWSER_UA, IS_WINDOWS, MAX_VIDEO_BYTES } from '../lib/runtime.ts';
+import { BROWSER_UA, IS_WINDOWS, MAX_VIDEO_BYTES, refreshYtDlp } from '../lib/runtime.ts';
 
 /**
  * Importación de video desde URL con trabajos en segundo plano:
@@ -291,6 +291,27 @@ app.post('/api/import-url/start', heavyRateLimiter, (req: Request, res: Response
             updateJob,
             dlControl
           );
+        }
+
+        if (isJobCanceled()) {
+          if (attempt.ok) await attempt.cleanup();
+          return;
+        }
+
+        if (!attempt.ok) {
+          // YouTube bloquea seguido a los yt-dlp desactualizados («confirma
+          // que no eres un robot»). Antes de rendirse a la pantalla de
+          // respaldo: actualizar el motor a la última versión y reintentar
+          // una vez con los clientes por defecto (la receta del Conector).
+          updateJob(12, 'Actualizando el motor de descarga y reintentando...');
+          try {
+            await refreshYtDlp();
+          } catch {
+            // Si la actualización falla, se sigue al respaldo de siempre.
+          }
+          if (!isJobCanceled()) {
+            attempt = await runYtDlpDownload(rawUrl, ['-4'], updateJob, dlControl);
+          }
         }
 
         if (isJobCanceled()) {

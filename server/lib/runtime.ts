@@ -84,8 +84,8 @@ export function getRuntimeBinDir(): string {
   return os.tmpdir();
 }
 
-export async function ensureYtDlp(): Promise<string> {
-  if (cachedYtDlpPath && fs.existsSync(cachedYtDlpPath)) {
+export async function ensureYtDlp(forceRefresh = false): Promise<string> {
+  if (!forceRefresh && cachedYtDlpPath && fs.existsSync(cachedYtDlpPath)) {
     return cachedYtDlpPath;
   }
 
@@ -105,7 +105,7 @@ export async function ensureYtDlp(): Promise<string> {
     path.join(os.tmpdir(), binName),
   ];
 
-  for (const candidate of candidates) {
+  for (const candidate of forceRefresh ? [] : candidates) {
     if (fs.existsSync(candidate)) {
       // A tiny yt-dlp file is a truncated leftover of an interrupted
       // download (the real binary is ~17 MB): delete it and reinstall
@@ -156,6 +156,16 @@ export async function ensureYtDlp(): Promise<string> {
   await recordBinaryHash('yt-dlp', targetBin, binDir);
   cachedYtDlpPath = targetBin;
   return targetBin;
+}
+
+/**
+ * Descarga la última versión de yt-dlp y la deja como la activa.
+ * YouTube cambia su reproductor seguido y un yt-dlp viejo termina
+ * bloqueado («confirma que no eres un robot»); cuando el importador
+ * detecta ese bloqueo, llama esto y reintenta con el motor fresco.
+ */
+export async function refreshYtDlp(): Promise<string> {
+  return ensureYtDlp(true);
 }
 
 
