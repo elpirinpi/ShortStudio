@@ -218,6 +218,7 @@ export async function transcribePcmWithGroq(
     return (await resp.json()) as GroqTranscriptionResponse;
   };
 
+  let bridgeDown = false;
   const transcribeWindow = async (
     windowPcm: Float32Array
   ): Promise<GroqTranscriptionResponse> => {
@@ -233,6 +234,7 @@ export async function transcribePcmWithGroq(
         });
         if (resp.status === 404) {
           useServerRoute = false; // Sin servidor local: subida directa.
+          bridgeDown = true;
         } else if (!resp.ok) {
           const payload = (await resp.json().catch(() => null)) as { error?: string } | null;
           throw new Error(payload?.error || `El puente local respondió ${resp.status}.`);
@@ -242,6 +244,7 @@ export async function transcribePcmWithGroq(
       } catch (err) {
         if (err instanceof TypeError) {
           useServerRoute = false; // El puente no responde: se prueba directo.
+          bridgeDown = true;
         } else {
           throw err;
         }
@@ -250,7 +253,14 @@ export async function transcribePcmWithGroq(
     try {
       return await transcribeWindowDirect(windowPcm);
     } catch (err) {
-      if (err instanceof TypeError) throw new Error(GROQ_NETWORK_HINT, { cause: err });
+      if (err instanceof TypeError) {
+        throw new Error(
+          bridgeDown
+            ? 'El puente local de la app no respondió y la subida directa a Groq tampoco llegó. Si acabas de actualizar, cierra la app por completo y vuelve a abrirla.'
+            : GROQ_NETWORK_HINT,
+          { cause: err }
+        );
+      }
       throw err;
     }
   };

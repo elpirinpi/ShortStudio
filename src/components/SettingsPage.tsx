@@ -218,6 +218,13 @@ export function SettingsPage({
             </label>
           </div>
 
+          {!!settings.groqEnabled && !(settings.groqApiKey ?? '').trim() && (
+            <p className="text-xs leading-relaxed text-amber-300 bg-amber-400/10 border border-amber-300/20 rounded-xl px-3 py-2">
+              Groq está activado pero no hay clave guardada en este equipo: sin clave, la app
+              usará Whisper local. Pega tu clave arriba y pulsa «Probar conexión».
+            </p>
+          )}
+
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"

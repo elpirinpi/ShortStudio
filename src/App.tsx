@@ -44,6 +44,14 @@ function groqConfigFromSettings(s: AppSettings): GroqConfig | null {
   if (!s.groqEnabled || !key) return null;
   return { apiKey: key, sttModel: s.groqSttModel ?? 'whisper-large-v3-turbo' };
 }
+
+/** Motivo por el que Groq no puede usarse con estos ajustes, si lo hay. */
+function groqSettingsIssue(s: AppSettings): string | null {
+  if (s.groqEnabled && !s.groqApiKey?.trim()) {
+    return 'Groq está activado en Ajustes pero no hay clave guardada en este equipo: pégala en Ajustes → Groq y vuelve a intentarlo';
+  }
+  return null;
+}
 import {
   clearAllStudioData,
   deleteProject,
@@ -832,6 +840,7 @@ export default function App() {
         aiEngine: appSettings.aiEngine,
         whisperModel: appSettings.whisperModel,
         groq: groqConfigFromSettings(appSettings),
+        groqIssue: groqSettingsIssue(appSettings),
         onProgress: (pct, stepText) => {
           setAnalysisProgress(pct);
           setAnalysisStep(stepText);
