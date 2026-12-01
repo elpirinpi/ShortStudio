@@ -6,6 +6,7 @@ import {
   DEFAULT_SUBTITLES,
   EditorSettings,
   FaceKeyframe,
+  GroqConfig,
   LeftTab,
   SafeZoneMode,
   SubtitleCue,
@@ -23,6 +24,7 @@ interface ClipEditorWorkspaceProps {
   activeClipId: string | null;
   mediaUrl: string | null;
   whisperModel: WhisperModelId;
+  groq: GroqConfig | null;
   onSelectClip: (clipId: string) => void;
   onOpenManualClipModal?: (projectId: string) => void;
   onRelinkMedia?: (projectId: string, file: File) => void;
@@ -52,6 +54,7 @@ export const ClipEditorWorkspace = forwardRef<ClipEditorHandle, ClipEditorWorksp
       activeClipId,
       mediaUrl,
       whisperModel,
+      groq,
       onSelectClip,
       onOpenManualClipModal,
       onRelinkMedia,
@@ -186,6 +189,7 @@ export const ClipEditorWorkspace = forwardRef<ClipEditorHandle, ClipEditorWorksp
       activeClipId,
       mediaUrl,
       whisperModel,
+      groq,
       onSelectClip,
       onOpenManualClipModal,
       onRelinkMedia,

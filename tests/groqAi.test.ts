@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { encodeWav16kMono, validateAiMoments } from '../src/utils/groqAi';
+import type { ProjectConfig } from '../src/types/editor';
+
+function baseConfig(overrides: Partial<ProjectConfig> = {}): ProjectConfig {
+  return {
+    ratio: '9:16',
+    framing: 'cover',
+    targetDuration: '30-60s',
+    language: 'es',
+    subtitlePreset: 'mrbeast',
+    generateProgressBar: true,
+    autoFaceTrack: false,
+    clipCount: 5,
+    focusStartSec: null,
+    focusEndSec: null,
+    focusKeywords: '',
+    ...overrides,
+  };
+}
+
+describe('encodeWav16kMono', () => {
+  it('produce un WAV PCM con cabecera RIFF y el tamaño correcto', async () => {
+    const pcm = new Float32Array(16000); // 1 segundo de silencio
+    const blob = encodeWav16kMono(pcm);
+    expect(blob.type).toBe('audio/wav');
+    expect(blob.size).toBe(44 + 16000 * 2);
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    expect(String.fromCharCode(...buf.slice(0, 4))).toBe('RIFF');
+    expect(String.fromCharCode(...buf.slice(8, 12))).toBe('WAVE');
+  });
+
+  it('recorta los valores fuera de rango sin romper el formato', async () => {
+    const pcm = new Float32Array([2, -2, 0.5]);
+    const blob = encodeWav16kMono(pcm);
+    expect(blob.size).toBe(44 + 3 * 2);
+  });
+});
+
+describe('validateAiMoments', () => {
+  it('descarta entradas que no son una lista de momentos válidos', () => {
+    expect(validateAiMoments(null, 600, baseConfig())).toEqual([]);
+    expect(validateAiMoments('texto', 600, baseConfig())).toEqual([]);
+    expect(
+      validateAiMoments([{ start: 'x', end: 10 }, { start: 50, end: 40 }, null], 600, baseConfig())
+    ).toEqual([]);
+  });
+
+  it('acota los momentos a la duración del vídeo y al largo del formato', () => {
+    const out = validateAiMoments(
+      [{ start: 550, end: 900, title: 'Final', reason: 'Cierre', score: 90 }],
+      600,
+      baseConfig()
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0].start).toBe(550);
+    // 30-60s => máximo deseado 65 s
+    expect(out[0].end).toBe(615 - 15); // 550 + 65 = 615, pero el vídeo termina en 600
+    expect(out[0].end).toBeLessThanOrEqual(600);
+  });
+
+  it('alarga los momentos demasiado cortos hasta el mínimo del formato', () => {
+    const out = validateAiMoments(
+      [{ start: 100, end: 105, score: 80 }],
+      600,
+      baseConfig()
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0].end - out[0].start).toBe(20); // mínimo deseado de 30-60s
+  });
+
+  it('ordena por puntuación, evita solapamientos y respeta la cantidad pedida', () => {
+    const raw = [
+      { start: 0, end: 40, score: 60 },
+      { start: 10, end: 50, score: 95 }, // solapa con el de mayor prioridad tras ordenar
+      { start: 100, end: 140, score: 90 },
+      { start: 200, end: 240, score: 85 },
+      { start: 300, end: 340, score: 80 },
+    ];
+    const out = validateAiMoments(raw, 600, baseConfig({ clipCount: 3 }));
+    expect(out).toHaveLength(3);
+    expect(out[0].score).toBe(95);
+    // El momento 0-40 (score 60) no entra: solapa con el de 95 y además sobra por cantidad
+    expect(out.some((m) => m.start === 0)).toBe(false);
+  });
+
+  it('prioriza el tramo de impacto si el modelo propone momentos dentro', () => {
+    const raw = [
+      { start: 0, end: 40, score: 99 },
+      { start: 320, end: 360, score: 60 },
+    ];
+    const out = validateAiMoments(
+      raw,
+      600,
+      baseConfig({ focusStartSec: 300, focusEndSec: 420 })
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0].start).toBe(320);
+  });
+
+  it('conserva título y motivo recortados y la puntuación acotada', () => {
+    const out = validateAiMoments(
+      [{ start: 0, end: 40, title: '  Gancho  ', reason: 'Empieza fuerte', score: 140 }],
+      600,
+      baseConfig()
+    );
+    expect(out[0].title).toBe('Gancho');
+    expect(out[0].reason).toBe('Empieza fuerte');
+    expect(out[0].score).toBe(100);
+  });
+});

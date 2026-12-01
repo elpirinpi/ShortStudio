@@ -7,6 +7,7 @@ import {
   FaceKeyframe,
   GeneratedClip,
   getPresetPatch,
+  GroqConfig,
   ProjectConfig,
   SignalBreakdown,
   SubtitleCue,
@@ -15,6 +16,11 @@ import {
   WhisperModelId,
 } from '../types/editor';
 import { createDemoFaceKeyframes, trackFacesInVideo } from './faceTracker';
+import {
+  AiMoment,
+  detectMomentsWithGroq,
+  transcribePcmWithGroq,
+} from './groqAi';
 
 export interface VideoMetadataResult {
   duration: number;
@@ -457,7 +463,7 @@ async function runWhisperWorker(
   return groupWhisperChunksIntoSegments(allChunks, allTexts.join(' '), audioDuration);
 }
 
-function groupWhisperChunksIntoSegments(
+export function groupWhisperChunksIntoSegments(
   chunks: Array<{ timestamp: [number, number | null]; text: string }>,
   fullText: string,
   totalDuration = 10
@@ -550,7 +556,7 @@ const STOPWORDS = new Set([
   'the', 'and', 'for', 'that', 'this', 'with', 'you', 'your', 'from', 'have', 'are', 'was',
 ]);
 
-function extractKeywords(text: string): string[] {
+export function extractKeywords(text: string): string[] {
   const counts = new Map<string, number>();
   const words = text
     .toLowerCase()
@@ -640,6 +646,7 @@ export async function transcribeVideoRange(params: {
   end?: number;
   language: string;
   modelId: WhisperModelId;
+  groq?: GroqConfig | null;
   wordsPerBlock?: number;
   onProgress?: (pct: number, label: string) => void;
 }): Promise<{
@@ -653,6 +660,7 @@ export async function transcribeVideoRange(params: {
     end,
     language,
     modelId,
+    groq,
     wordsPerBlock = 3,
     onProgress,
   } = params;
@@ -694,13 +702,37 @@ export async function transcribeVideoRange(params: {
       : pcm16k;
 
   try {
-    onProgress?.(25, 'Cargando Whisper local en Web Worker...');
-    const rawSegs = await runWhisperWorker(
-      slicePcm,
-      modelId,
-      language,
-      (pct, msg) => onProgress?.(pct, msg)
-    );
+    let rawSegs: TranscriptSegment[] | null = null;
+    let engineLabel = `Whisper Local (${modelId.replace('Xenova/', '')} · Gratis)`;
+    if (groq) {
+      try {
+        onProgress?.(25, 'Transcribiendo con Groq (nube)...');
+        const { text, chunks } = await transcribePcmWithGroq(
+          slicePcm,
+          groq,
+          language,
+          (pct, msg) => onProgress?.(25 + Math.round(pct * 0.45), msg)
+        );
+        rawSegs = groupWhisperChunksIntoSegments(
+          chunks,
+          text,
+          Math.max(1, slicePcm.length / 16000)
+        );
+        engineLabel = `Groq Cloud (${groq.sttModel} · IA en la nube)`;
+      } catch {
+        onProgress?.(30, 'Groq no respondió; usando Whisper local...');
+        rawSegs = null;
+      }
+    }
+    if (!rawSegs) {
+      onProgress?.(25, 'Cargando Whisper local en Web Worker...');
+      rawSegs = await runWhisperWorker(
+        slicePcm,
+        modelId,
+        language,
+        (pct, msg) => onProgress?.(pct, msg)
+      );
+    }
 
     const shiftedSegs: TranscriptSegment[] = rawSegs.map((seg) => ({
       ...seg,
@@ -719,7 +751,7 @@ export async function transcribeVideoRange(params: {
     return {
       transcript: shiftedSegs,
       subtitles: cues,
-      engineUsed: `Whisper Local (${modelId.replace('Xenova/', '')} · Gratis)`,
+      engineUsed: engineLabel,
     };
   } catch {
     onProgress?.(75, 'Generando bloques por actividad vocal (respaldo offline)...');
@@ -1013,6 +1045,92 @@ export function detectViralClips(
   });
 }
 
+/** Señales acústicas/visuales de una ventana, con las mismas fórmulas que
+ * usa `detectViralClips`, para que los clips elegidos por IA muestren un
+ * desglose real y comparable. */
+function computeSignalBreakdown(
+  start: number,
+  end: number,
+  duration: number,
+  acoustic: AcousticAnalysis,
+  visualDiffs: number[]
+): SignalBreakdown {
+  const startBin = Math.floor(start / acoustic.binDuration);
+  const endBin = Math.min(acoustic.rmsBins.length - 1, Math.ceil(end / acoustic.binDuration));
+  const bins = acoustic.rmsBins.slice(startBin, Math.max(startBin + 1, endBin));
+  const meanRms = bins.reduce((a, b) => a + b, 0) / Math.max(1, bins.length);
+  const maxRms = Math.max(...bins, 0.01);
+  const activeBins = bins.filter((b) => b > acoustic.noiseFloor).length;
+  const speechRatio = activeBins / Math.max(1, bins.length);
+  const hookBins = bins.slice(0, 12);
+  const hookMean = hookBins.reduce((a, b) => a + b, 0) / Math.max(1, hookBins.length);
+  const visIdxStart = Math.floor((start / Math.max(1, duration)) * visualDiffs.length);
+  const visIdxEnd = Math.max(
+    visIdxStart + 1,
+    Math.ceil((end / Math.max(1, duration)) * visualDiffs.length)
+  );
+  const visSlice = visualDiffs.slice(visIdxStart, visIdxEnd);
+  const visMean = visSlice.reduce((a, b) => a + b, 0) / Math.max(1, visSlice.length);
+  return {
+    vocalEnergy: Number(
+      Math.min(9.9, Math.max(3.5, (meanRms / acoustic.peakRms) * 11 + (maxRms / acoustic.peakRms) * 2)).toFixed(1)
+    ),
+    pacing: Number(Math.min(9.8, Math.max(3.8, speechRatio * 10.5)).toFixed(1)),
+    hookStrength: Number(Math.min(9.9, Math.max(3.6, (hookMean / acoustic.peakRms) * 12)).toFixed(1)),
+    visualDynamics: Number(Math.min(9.8, Math.max(4.0, visMean * 10.5)).toFixed(1)),
+  };
+}
+
+/** Construye los clips a partir de los momentos elegidos por la IA de Groq,
+ * con la misma forma que produce `detectViralClips`. */
+export function buildClipsFromAiMoments(
+  moments: AiMoment[],
+  duration: number,
+  transcript: TranscriptSegment[],
+  acoustic: AcousticAnalysis,
+  visualDiffs: number[],
+  config: ProjectConfig,
+  allFaceKeyframes: FaceKeyframe[] = [],
+  faceEngineUsed?: string
+): GeneratedClip[] {
+  return moments.map((moment, idx) => {
+    const cues = transcriptToSubtitles(transcript, moment.start, moment.end, 3);
+    const snippet = cues.map((c) => c.text.replace(/\*/g, '')).join(' ').trim();
+    const firstWords = snippet.split(/\s+/).slice(0, 6).join(' ');
+    const title =
+      moment.title ||
+      (firstWords && !firstWords.startsWith('Segmento de voz') && !firstWords.startsWith('Bloque')
+        ? `${firstWords}${snippet.split(/\s+/).length > 6 ? '…' : ''}`
+        : `Momento Destacado #${idx + 1} (${Math.round(moment.start)}s–${Math.round(moment.end)}s)`);
+    const keywords = extractKeywords(snippet);
+    const clipFaces = allFaceKeyframes.filter(
+      (kf) => kf.time >= moment.start - 0.5 && kf.time <= moment.end + 0.5
+    );
+    return {
+      id: `clip_${Date.now()}_${idx}`,
+      title,
+      start: moment.start,
+      end: moment.end,
+      duration: Number((moment.end - moment.start).toFixed(1)),
+      score: Math.min(99, Math.max(50, Math.round(moment.score))),
+      viralReason:
+        moment.reason ||
+        'Momento elegido por la IA de Groq por su potencial para formato corto.',
+      keywords: keywords.length > 0 ? keywords : ['short', 'viral', 'clip'],
+      signalBreakdown: computeSignalBreakdown(moment.start, moment.end, duration, acoustic, visualDiffs),
+      subtitles: cues,
+      editorSettings: buildEditorSettingsForClip(
+        config,
+        moment.start,
+        moment.end,
+        clipFaces,
+        faceEngineUsed
+      ),
+      transcriptSnippet: snippet || 'Transcripción editable en ShortStudio.',
+    };
+  });
+}
+
 export async function analyzeVideoLocally(params: {
   blob: Blob;
   title: string;
@@ -1020,9 +1138,10 @@ export async function analyzeVideoLocally(params: {
   config: ProjectConfig;
   aiEngine: AiEngineMode;
   whisperModel: WhisperModelId;
+  groq?: GroqConfig | null;
   onProgress: (pct: number, stepText: string) => void;
 }): Promise<ClipProject> {
-  const { blob, title, mediaBlobId, config, aiEngine, whisperModel, onProgress } = params;
+  const { blob, title, mediaBlobId, config, aiEngine, whisperModel, groq, onProgress } = params;
 
   onProgress(8, 'Extrayendo metadatos y miniatura del video...');
   const meta = await extractVideoMetadataAndThumbnail(blob);
@@ -1036,22 +1155,49 @@ export async function analyzeVideoLocally(params: {
 
   let transcript: TranscriptSegment[] = acoustic.speechSegments;
   let engineUsed = 'Señales Acústicas Locales (Gratis)';
+  let hasRealTranscript = false;
 
   if (aiEngine === 'whisper-local' && pcm16k && pcm16k.length > 0) {
-    try {
-      onProgress(34, 'Iniciando transcripción con Whisper local...');
-      const whisperSegs = await runWhisperWorker(
-        pcm16k,
-        whisperModel,
-        config.language,
-        (pct, msg) => onProgress(Math.min(68, pct), msg)
-      );
-      if (whisperSegs.length > 0) {
-        transcript = whisperSegs;
-        engineUsed = `Whisper Local (${whisperModel.replace('Xenova/', '')} · Gratis)`;
+    if (groq) {
+      try {
+        onProgress(34, 'Transcribiendo con Groq (nube, mucho más rápido)...');
+        const { text, chunks } = await transcribePcmWithGroq(
+          pcm16k,
+          groq,
+          config.language,
+          (pct, msg) => onProgress(34 + Math.round(pct * 0.34), msg)
+        );
+        const groqSegs = groupWhisperChunksIntoSegments(
+          chunks,
+          text,
+          Math.max(1, pcm16k.length / 16000)
+        );
+        if (groqSegs.length > 0) {
+          transcript = groqSegs;
+          engineUsed = `Groq Cloud (${groq.sttModel} · IA en la nube)`;
+          hasRealTranscript = true;
+        }
+      } catch {
+        onProgress(36, 'Groq no respondió; usando Whisper local...');
       }
-    } catch {
-      engineUsed = 'Señales Acústicas Locales (Respaldo offline)';
+    }
+    if (!hasRealTranscript) {
+      try {
+        onProgress(34, 'Iniciando transcripción con Whisper local...');
+        const whisperSegs = await runWhisperWorker(
+          pcm16k,
+          whisperModel,
+          config.language,
+          (pct, msg) => onProgress(Math.min(68, pct), msg)
+        );
+        if (whisperSegs.length > 0) {
+          transcript = whisperSegs;
+          engineUsed = `Whisper Local (${whisperModel.replace('Xenova/', '')} · Gratis)`;
+          hasRealTranscript = true;
+        }
+      } catch {
+        engineUsed = 'Señales Acústicas Locales (Respaldo offline)';
+      }
     }
   }
 
@@ -1081,15 +1227,44 @@ export async function analyzeVideoLocally(params: {
   }
 
   onProgress(93, 'Calculando puntuación viral y generando clips...');
-  const clips = detectViralClips(
-    meta.duration,
-    transcript,
-    acoustic,
-    visualDiffs,
-    config,
-    faceKeyframes,
-    faceEngineUsed
-  );
+  let clips: GeneratedClip[] | null = null;
+  if (groq && hasRealTranscript) {
+    try {
+      onProgress(90, 'Eligiendo los mejores momentos con IA (Groq)...');
+      const moments = await detectMomentsWithGroq(
+        transcript,
+        meta.duration,
+        config,
+        groq.apiKey
+      );
+      if (moments.length > 0) {
+        clips = buildClipsFromAiMoments(
+          moments,
+          meta.duration,
+          transcript,
+          acoustic,
+          visualDiffs,
+          config,
+          faceKeyframes,
+          faceEngineUsed
+        );
+        engineUsed += ' · Momentos IA (Groq)';
+      }
+    } catch {
+      clips = null;
+    }
+  }
+  if (!clips) {
+    clips = detectViralClips(
+      meta.duration,
+      transcript,
+      acoustic,
+      visualDiffs,
+      config,
+      faceKeyframes,
+      faceEngineUsed
+    );
+  }
 
   onProgress(100, 'Proyecto completado.');
   const now = new Date().toISOString();

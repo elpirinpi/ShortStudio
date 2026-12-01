@@ -31,11 +31,19 @@ import {
   AppSettings,
   ClipProject,
   EditorSettings,
+  GroqConfig,
   ProjectConfig,
   ScheduledPost,
   SubtitleCue,
   YouTubeBlockedInfo,
 } from './types/editor';
+
+/** Configuración efectiva de Groq: solo si la opción está activa y hay clave. */
+function groqConfigFromSettings(s: AppSettings): GroqConfig | null {
+  const key = s.groqApiKey?.trim();
+  if (!s.groqEnabled || !key) return null;
+  return { apiKey: key, sttModel: s.groqSttModel ?? 'whisper-large-v3-turbo' };
+}
 import {
   clearAllStudioData,
   deleteProject,
@@ -823,6 +831,7 @@ export default function App() {
         config: projectConfig,
         aiEngine: appSettings.aiEngine,
         whisperModel: appSettings.whisperModel,
+        groq: groqConfigFromSettings(appSettings),
         onProgress: (pct, stepText) => {
           setAnalysisProgress(pct);
           setAnalysisStep(stepText);
@@ -846,7 +855,7 @@ export default function App() {
     } finally {
       setAnalyzing(false);
     }
-  }, [analyzing, appSettings.aiEngine, appSettings.whisperModel, authSession?.user?.id, notify, projectConfig, stagedMedia]);
+  }, [analyzing, appSettings.aiEngine, appSettings.whisperModel, appSettings.groqEnabled, appSettings.groqApiKey, appSettings.groqSttModel, authSession?.user?.id, notify, projectConfig, stagedMedia]);
 
   const handleStartManualClips = useCallback(async () => {
     if (!stagedMedia || analyzing) return;
@@ -1054,6 +1063,7 @@ export default function App() {
           end: targetProj.duration,
           language: targetProj.config.language,
           modelId: appSettings.whisperModel,
+          groq: groqConfigFromSettings(appSettings),
           wordsPerBlock: 3,
           onProgress: (pct, label) => {
             setRetranscribeStatus(`${pct}% · ${label}`);
@@ -1731,6 +1741,7 @@ export default function App() {
           activeClipId={activeClipId}
           mediaUrl={activeMediaUrl}
           whisperModel={appSettings.whisperModel}
+          groq={groqConfigFromSettings(appSettings)}
           onSelectClip={(cid) => setActiveClipId(cid)}
           onOpenManualClipModal={handleOpenManualClipModal}
           onRelinkMedia={handleRelinkProjectMedia}

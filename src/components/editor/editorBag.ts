@@ -4,6 +4,7 @@ import type {
   ClipProject,
   EditorSettings,
   FaceKeyframe,
+  GroqConfig,
   LeftTab,
   SafeZoneMode,
   SubtitleCue,
@@ -42,6 +43,7 @@ export interface EditorBag extends EditorPlaybackApi {
   activeClipId: string | null;
   mediaUrl: string | null;
   whisperModel: WhisperModelId;
+  groq: GroqConfig | null;
   onSelectClip: (clipId: string) => void;
   onOpenManualClipModal?: (projectId: string) => void;
   onRelinkMedia?: (projectId: string, file: File) => void;

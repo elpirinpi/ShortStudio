@@ -20,6 +20,7 @@ import {
   AiEngineMode,
   AppSettings,
   FitMode,
+  GroqSttModelId,
   SubtitlePresetId,
   TargetRatio,
   WhisperModelId,
@@ -153,6 +154,72 @@ export function SettingsPage({
           <p className="text-xs text-slate-400 leading-relaxed">
             El modelo se descarga una sola vez directamente en la caché de tu navegador y ejecuta
             la transcripción palabra por palabra localmente sin enviar tus videos ni cobrar créditos.
+          </p>
+        </section>
+
+        <section className="bg-[#12151c] border border-white/[0.06] rounded-2xl p-6 space-y-4">
+          <h2 className="text-sm font-semibold text-white">
+            IA en la nube con Groq (opcional)
+          </h2>
+
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={!!settings.groqEnabled}
+              onChange={(e) => update('groqEnabled', e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-blue-500"
+            />
+            <span className="text-xs text-slate-300 leading-relaxed">
+              Usar Groq para transcribir y elegir los momentos
+              <span className="block text-slate-400 mt-1">
+                La transcripción pasa de minutos en tu PC a segundos en la nube, con el modelo
+                Whisper grande completo, y una IA elige los mejores momentos leyendo la
+                transcripción (entiende el tema, no solo busca palabras). Si Groq falla o se
+                queda sin límite, la app usa el motor local de siempre automáticamente.
+              </span>
+            </span>
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs text-slate-300">Tu clave de Groq (API key)</span>
+              <input
+                type="password"
+                value={settings.groqApiKey ?? ''}
+                onChange={(e) => update('groqApiKey', e.target.value)}
+                placeholder="gsk_..."
+                autoComplete="off"
+                className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs text-slate-300">Modelo de transcripción</span>
+              <select
+                value={settings.groqSttModel ?? 'whisper-large-v3-turbo'}
+                onChange={(e) => update('groqSttModel', e.target.value as GroqSttModelId)}
+                className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-blue-500/70"
+              >
+                <option value="whisper-large-v3-turbo">Turbo (el más rápido)</option>
+                <option value="whisper-large-v3">Large v3 (el más preciso)</option>
+              </select>
+            </label>
+          </div>
+
+          <p className="text-xs text-slate-400 leading-relaxed">
+            La clave se guarda <strong className="text-slate-200">solo en este equipo</strong>:
+            nunca se sincroniza con tu cuenta ni sale de aquí salvo para llamar a Groq. El plan
+            gratis de Groq incluye 8 horas de audio al día sin tarjeta; pagando, transcribir una
+            hora de audio cuesta unos 0,04 USD.{' '}
+            <a
+              href="https://console.groq.com/keys"
+              target="_blank"
+              rel="noreferrer"
+              className="text-blue-400 hover:text-blue-300 underline"
+            >
+              Consigue tu clave gratis en Groq
+            </a>
+            . Al activarlo, el audio de tus vídeos se envía a Groq para transcribirlo.
           </p>
         </section>
 
