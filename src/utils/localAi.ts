@@ -704,6 +704,7 @@ export async function transcribeVideoRange(params: {
   try {
     let rawSegs: TranscriptSegment[] | null = null;
     let engineLabel = `Whisper Local (${modelId.replace('Xenova/', '')} · Gratis)`;
+    let groqFailReason = '';
     if (groq) {
       try {
         onProgress?.(25, 'Transcribiendo con Groq (nube)...');
@@ -719,8 +720,9 @@ export async function transcribeVideoRange(params: {
           Math.max(1, slicePcm.length / 16000)
         );
         engineLabel = `Groq Cloud (${groq.sttModel} · IA en la nube)`;
-      } catch {
-        onProgress?.(30, 'Groq no respondió; usando Whisper local...');
+      } catch (err) {
+        groqFailReason = err instanceof Error ? err.message : 'error desconocido';
+        onProgress?.(30, `Groq no transcribió (${groqFailReason}); usando Whisper local...`);
         rawSegs = null;
       }
     }
@@ -732,6 +734,7 @@ export async function transcribeVideoRange(params: {
         language,
         (pct, msg) => onProgress?.(pct, msg)
       );
+      if (groqFailReason) engineLabel += ` (Groq falló: ${groqFailReason})`;
     }
 
     const shiftedSegs: TranscriptSegment[] = rawSegs.map((seg) => ({
@@ -1156,6 +1159,9 @@ export async function analyzeVideoLocally(params: {
   let transcript: TranscriptSegment[] = acoustic.speechSegments;
   let engineUsed = 'Señales Acústicas Locales (Gratis)';
   let hasRealTranscript = false;
+  // Si Groq falla, el motivo queda visible en el motor usado del proyecto
+  // (nada de respaldos silenciosos: la usuaria debe saber qué pasó).
+  let groqFailNote = '';
 
   if (aiEngine === 'whisper-local' && pcm16k && pcm16k.length > 0) {
     if (groq) {
@@ -1177,8 +1183,9 @@ export async function analyzeVideoLocally(params: {
           engineUsed = `Groq Cloud (${groq.sttModel} · IA en la nube)`;
           hasRealTranscript = true;
         }
-      } catch {
-        onProgress(36, 'Groq no respondió; usando Whisper local...');
+      } catch (err) {
+        groqFailNote = err instanceof Error ? err.message : 'error desconocido';
+        onProgress(36, `Groq no transcribió (${groqFailNote}); usando Whisper local...`);
       }
     }
     if (!hasRealTranscript) {
@@ -1250,9 +1257,15 @@ export async function analyzeVideoLocally(params: {
         );
         engineUsed += ' · Momentos IA (Groq)';
       }
-    } catch {
+    } catch (err) {
+      if (!groqFailNote) {
+        groqFailNote = err instanceof Error ? err.message : 'error desconocido';
+      }
       clips = null;
     }
+  }
+  if (groqFailNote) {
+    engineUsed += ` · Groq falló: ${groqFailNote}`;
   }
   if (!clips) {
     clips = detectViralClips(

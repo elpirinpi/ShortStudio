@@ -15,8 +15,93 @@
 import type { GroqConfig, ProjectConfig, TranscriptSegment } from '../types/editor';
 
 const GROQ_API_BASE = 'https://api.groq.com/openai/v1';
-export const GROQ_CHAT_MODEL = 'openai/gpt-oss-120b';
+/**
+ * Modelos de texto a intentar, en orden. El primero es el que el plan
+ * gratis de Groq ofrece hoy (qwen3.8-27b, confirmado por la propietaria
+ * en su consola); los demás quedan de respaldo por si el plan cambia:
+ * si un modelo responde «no disponible» (400/404), se prueba el siguiente.
+ */
+export const GROQ_CHAT_MODELS = [
+  'qwen/qwen3.8-27b',
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+] as const;
+export const GROQ_CHAT_MODEL = GROQ_CHAT_MODELS[0];
 const GROQ_WINDOW_SECONDS = 300;
+
+/** Primer modelo de texto de la lista que la cuenta puede usar, o null. */
+export function pickGroqChatModel(availableIds: string[]): string | null {
+  const set = new Set(availableIds);
+  return GROQ_CHAT_MODELS.find((m) => set.has(m)) ?? null;
+}
+
+export interface GroqConnectionTest {
+  ok: boolean;
+  detail: string;
+  chatModel: string | null;
+}
+
+/**
+ * Prueba la clave contra Groq y comprueba qué modelos puede usar la
+ * cuenta (transcripción y texto), para que un problema se vea en Ajustes
+ * y no como un respaldo silencioso al crear un proyecto.
+ */
+export async function testGroqConnection(apiKey: string): Promise<GroqConnectionTest> {
+  const key = apiKey.trim();
+  if (!key) return { ok: false, detail: 'Pega primero tu clave de Groq.', chatModel: null };
+  let resp: Response;
+  try {
+    resp = await fetch(`${GROQ_API_BASE}/models`, {
+      headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    return { ok: false, detail: 'Sin conexión con Groq (revisa tu internet).', chatModel: null };
+  }
+  if (resp.status === 401) {
+    return {
+      ok: false,
+      detail: 'Groq rechazó la clave. Crea una nueva en console.groq.com/keys y pégala completa.',
+      chatModel: null,
+    };
+  }
+  if (!resp.ok) {
+    return { ok: false, detail: `Groq respondió ${resp.status}.`, chatModel: null };
+  }
+  const data = (await resp.json().catch(() => null)) as {
+    data?: Array<{ id?: string }>;
+  } | null;
+  const ids = (data?.data ?? []).map((m) => m.id).filter((x): x is string => !!x);
+  const hasStt = ids.some((id) => id.startsWith('whisper-large-v3'));
+  const chatModel = pickGroqChatModel(ids);
+  if (!hasStt && !chatModel) {
+    return {
+      ok: false,
+      detail: 'La clave funciona, pero tu plan de Groq no ofrece los modelos que la app usa.',
+      chatModel: null,
+    };
+  }
+  if (!hasStt) {
+    return {
+      ok: false,
+      detail: 'La clave funciona, pero tu plan no ofrece Whisper para transcribir.',
+      chatModel,
+    };
+  }
+  if (!chatModel) {
+    return {
+      ok: true,
+      detail:
+        'Clave válida: la transcripción en la nube funcionará. La elección de momentos con IA no está en tu plan; se usarán las señales locales.',
+      chatModel: null,
+    };
+  }
+  return {
+    ok: true,
+    detail: `Clave válida. Transcripción en la nube lista y momentos con IA usando ${chatModel}.`,
+    chatModel,
+  };
+}
 
 /** Codifica PCM Float32 (16 kHz mono) como WAV PCM de 16 bits. */
 export function encodeWav16kMono(pcm: Float32Array): Blob {
@@ -288,35 +373,47 @@ export async function detectMomentsWithGroq(
     'Formato exacto: {"clips":[{"start":0,"end":0,"title":"...","reason":"...","score":0}]}\n\n' +
     `Transcripción:\n${buildPromptLines(transcript)}`;
 
-  const resp = await fetch(`${GROQ_API_BASE}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: GROQ_CHAT_MODEL,
-      temperature: 0.3,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-    }),
-    signal: AbortSignal.timeout(120_000),
-  });
-  if (!resp.ok) {
+  // Se prueban los modelos en orden: si el plan no ofrece uno (400/404),
+  // se pasa al siguiente. Clave inválida (401) o límite (429) cortan ahí.
+  let data: { choices?: Array<{ message?: { content?: string } }> } | null = null;
+  let lastModelError = '';
+  for (const model of GROQ_CHAT_MODELS) {
+    const resp = await fetch(`${GROQ_API_BASE}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.3,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+      }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (resp.ok) {
+      data = (await resp.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      break;
+    }
+    if (resp.status === 401) throw new Error('Groq rechazó la clave (401)');
+    if (resp.status === 429) throw new Error('Groq alcanzó su límite de uso (429)');
+    if (resp.status === 400 || resp.status === 404) {
+      lastModelError = `el modelo ${model} no está disponible en tu plan`;
+      continue;
+    }
+    throw new Error(`Groq respondió ${resp.status}`);
+  }
+  if (!data) {
     throw new Error(
-      resp.status === 401
-        ? 'Groq rechazó la clave (401)'
-        : resp.status === 429
-          ? 'Groq alcanzó su límite de uso (429)'
-          : `Groq respondió ${resp.status}`
+      `Ningún modelo de texto de Groq está disponible (${lastModelError || 'sin detalle'})`
     );
   }
-  const data = (await resp.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
   const content = data.choices?.[0]?.message?.content;
   if (!content) return [];
   let parsed: unknown;
