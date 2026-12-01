@@ -162,7 +162,7 @@ export function describeGroqHttpError(status: number, bodyText: string): string 
     const parsed = JSON.parse(bodyText) as { error?: { message?: string } };
     detail = parsed?.error?.message?.trim() || '';
   } catch {
-    detail = '';
+    // Sin JSON válido: se usa el texto crudo más abajo.
   }
   if (!detail) detail = bodyText.trim().slice(0, 200);
   return detail
@@ -250,7 +250,7 @@ export async function transcribePcmWithGroq(
     try {
       return await transcribeWindowDirect(windowPcm);
     } catch (err) {
-      if (err instanceof TypeError) throw new Error(GROQ_NETWORK_HINT);
+      if (err instanceof TypeError) throw new Error(GROQ_NETWORK_HINT, { cause: err });
       throw err;
     }
   };
