@@ -277,6 +277,14 @@ export interface YouTubeBlockedInfo {
   reason: string;
 }
 
+export type GroqSttModelId = 'whisper-large-v3-turbo' | 'whisper-large-v3';
+
+/** Configuración efectiva de Groq cuando la opción está activa y hay clave. */
+export interface GroqConfig {
+  apiKey: string;
+  sttModel: GroqSttModelId;
+}
+
 export interface AppSettings {
   aiEngine: AiEngineMode;
   whisperModel: WhisperModelId;
@@ -286,6 +294,11 @@ export interface AppSettings {
   defaultPreset: SubtitlePresetId;
   youtubeCookie?: string;
   localConnectorToken?: string;
+  /** IA en la nube de Groq (transcripción rápida + momentos con IA). Opcional. */
+  groqEnabled?: boolean;
+  /** Clave de Groq: vive SOLO en este equipo, nunca se sincroniza a la nube. */
+  groqApiKey?: string;
+  groqSttModel?: GroqSttModelId;
 }
 
 export const DEFAULT_SUBTITLES: SubtitleCue[] = [
@@ -387,6 +400,9 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultFraming: 'cover',
   defaultPreset: 'hormozi',
   youtubeCookie: '',
+  groqEnabled: false,
+  groqApiKey: '',
+  groqSttModel: 'whisper-large-v3-turbo',
 };
 
 export function getPresetPatch(preset: SubtitlePresetId): Partial<EditorSettings> {

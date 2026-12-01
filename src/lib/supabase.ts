@@ -279,8 +279,9 @@ export async function upsertCloudAppSettings(
 ): Promise<void> {
   if (!supabase) return;
   try {
-    // Never sync ephemeral local PC connector tokens across different machines
-    const { localConnectorToken: _omit, ...syncable } = settings;
+    // Never sync ephemeral local PC connector tokens across different machines.
+    // La clave de Groq tampoco sale de este equipo: es una credencial personal.
+    const { localConnectorToken: _omit, groqApiKey: _omitKey, ...syncable } = settings;
     await supabase.from('shortstudio_settings').upsert({
       user_id: userId,
       data: syncable,
