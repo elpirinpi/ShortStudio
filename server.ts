@@ -16,6 +16,7 @@ import {
 import { createApiTokenAuth } from './server/middleware/auth.ts';
 import { apiRateLimiter } from './server/middleware/rateLimit.ts';
 import { registerAudioPeaksRoutes } from './server/routes/audioPeaks.ts';
+import { registerGroqRoutes } from './server/routes/groq.ts';
 import { registerImportUrlRoutes } from './server/routes/importUrl.ts';
 import { registerLocalMediaRoutes } from './server/routes/localMedia.ts';
 import { registerMediaJobRoutes } from './server/routes/mediaJobs.ts';
@@ -69,6 +70,7 @@ export async function startServer(options: StartServerOptions = {}) {
   registerImportUrlRoutes(app);
   registerMediaJobRoutes(app);
   registerTranscodeRoutes(app);
+  registerGroqRoutes(app);
 
   // Manejador global de errores clasificados (server/lib/errors.ts).
   app.use(globalErrorHandler);

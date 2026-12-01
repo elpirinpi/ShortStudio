@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  describeGroqHttpError,
   encodeWav16kMono,
   pickGroqChatModel,
   validateAiMoments,
@@ -38,6 +39,19 @@ describe('encodeWav16kMono', () => {
     const pcm = new Float32Array([2, -2, 0.5]);
     const blob = encodeWav16kMono(pcm);
     expect(blob.size).toBe(44 + 3 * 2);
+  });
+});
+
+describe('describeGroqHttpError', () => {
+  it('extrae el mensaje real del JSON de error de Groq', () => {
+    const msg = describeGroqHttpError(400, '{"error":{"message":"model not found"}}');
+    expect(msg).toBe('Groq respondió 400: model not found');
+  });
+  it('usa el texto crudo recortado si no hay JSON', () => {
+    expect(describeGroqHttpError(502, 'Bad Gateway')).toBe('Groq respondió 502: Bad Gateway');
+  });
+  it('sin detalle devuelve solo el estado', () => {
+    expect(describeGroqHttpError(500, '')).toBe('Groq respondió 500');
   });
 });
 
