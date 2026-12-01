@@ -12,9 +12,11 @@ import { runProcess } from '../lib/processRunner.ts';
  * El cliente envía la ventana de audio en WAV (PCM 16 kHz, ~9,6 MB por
  * 300 s). Subir eso tal cual desde conexiones lentas hacía morir la
  * primera ventana y la app caía a Whisper local sin explicación. Aquí el
- * servidor lo comprime con FFmpeg a Opus de 24 kbps (~0,9 MB por ventana,
- * calidad de sobra para Whisper) y lo reenvía a Groq con la clave del
- * propio usuario (cabecera x-groq-key; nunca se guarda ni se registra).
+ * servidor lo comprime con FFmpeg a FLAC 16 kHz mono (el formato que la
+ * documentación de Groq recomienda para comprimir, sin pérdida y varias
+ * veces más ligero que el WAV; con Opus y MP3 de respaldo) y lo reenvía
+ * a Groq con la clave del propio usuario (cabecera x-groq-key; nunca se
+ * guarda ni se registra).
  *
  * Si Groq responde un error, se devuelve su mensaje real para que la app
  * lo enseñe en vez de un genérico «falló».
@@ -33,6 +35,19 @@ async function encodeForUpload(
   wavPath: string,
   tmpDir: string
 ): Promise<UploadFile> {
+  const flacPath = path.join(tmpDir, 'audio.flac');
+  try {
+    await runProcess(
+      ffmpeg,
+      ['-v', 'error', '-i', wavPath, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'flac', flacPath],
+      { timeoutMs: 120_000 }
+    );
+    if (fs.existsSync(flacPath) && fs.statSync(flacPath).size > 0) {
+      return { filePath: flacPath, fileName: 'audio.flac', contentType: 'audio/flac' };
+    }
+  } catch {
+    // Sin FLAC en este FFmpeg: se prueba Opus.
+  }
   const oggPath = path.join(tmpDir, 'audio.ogg');
   try {
     await runProcess(

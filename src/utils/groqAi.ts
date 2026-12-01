@@ -16,18 +16,35 @@ import type { GroqConfig, ProjectConfig, TranscriptSegment } from '../types/edit
 
 const GROQ_API_BASE = 'https://api.groq.com/openai/v1';
 /**
- * Modelos de texto a intentar, en orden. El primero es el que el plan
- * gratis de Groq ofrece hoy (qwen3.8-27b, confirmado por la propietaria
- * en su consola); los demás quedan de respaldo por si el plan cambia:
- * si un modelo responde «no disponible» (400/404), se prueba el siguiente.
+ * Modelos de texto a intentar, en orden. Según la documentación oficial
+ * de Groq, los gpt-oss son modelos de Producción y qwen/qwen3.8-27b es
+ * Preview («solo para evaluación, no usar en producción», el más caro y
+ * con menor salida máxima), así que los gpt-oss van primero y qwen queda
+ * de respaldo (es el que el plan gratis de la propietaria ofrece hoy,
+ * confirmado en su consola). Si un modelo responde «no disponible»
+ * (400/404), se prueba el siguiente.
  */
 export const GROQ_CHAT_MODELS = [
-  'qwen/qwen3.8-27b',
   'openai/gpt-oss-120b',
   'openai/gpt-oss-20b',
+  'qwen/qwen3.8-27b',
 ] as const;
 export const GROQ_CHAT_MODEL = GROQ_CHAT_MODELS[0];
 const GROQ_WINDOW_SECONDS = 300;
+/** Solape entre ventanas consecutivas, como recomienda la guía de Groq. */
+export const GROQ_OVERLAP_SECONDS = 10;
+
+/** Inicios (en segundos) de las ventanas de transcripción con solape. */
+export function groqWindowStarts(totalSeconds: number): number[] {
+  const step = GROQ_WINDOW_SECONDS - GROQ_OVERLAP_SECONDS;
+  const starts: number[] = [0];
+  // Solo se abre otra ventana si a la última le queda audio por cubrir;
+  // una ventana que solo repitiera el solape sería una llamada inútil.
+  while (starts[starts.length - 1] + GROQ_WINDOW_SECONDS < totalSeconds) {
+    starts.push(starts[starts.length - 1] + step);
+  }
+  return starts;
+}
 
 /** Primer modelo de texto de la lista que la cuenta puede usar, o null. */
 export function pickGroqChatModel(availableIds: string[]): string | null {
@@ -145,7 +162,7 @@ export function describeGroqHttpError(status: number, bodyText: string): string 
     const parsed = JSON.parse(bodyText) as { error?: { message?: string } };
     detail = parsed?.error?.message?.trim() || '';
   } catch {
-    detail = '';
+    // Sin JSON válido: se usa el texto crudo más abajo.
   }
   if (!detail) detail = bodyText.trim().slice(0, 200);
   return detail
@@ -168,9 +185,10 @@ export async function transcribePcmWithGroq(
   onProgress: (pct: number, label: string) => void
 ): Promise<{ text: string; chunks: GroqChunk[] }> {
   const windowSamples = GROQ_WINDOW_SECONDS * 16000;
-  const windowCount = Math.max(1, Math.ceil(pcm16k.length / windowSamples));
+  const totalSeconds = pcm16k.length / 16000;
+  const starts = groqWindowStarts(totalSeconds);
+  const windowCount = starts.length;
   const allChunks: GroqChunk[] = [];
-  const allTexts: string[] = [];
 
   // La vía principal pasa por el servidor local de la app, que comprime
   // la ventana con FFmpeg (Opus ~0,9 MB en vez de los 9,6 MB del WAV)
@@ -232,15 +250,21 @@ export async function transcribePcmWithGroq(
     try {
       return await transcribeWindowDirect(windowPcm);
     } catch (err) {
-      if (err instanceof TypeError) throw new Error(GROQ_NETWORK_HINT);
+      if (err instanceof TypeError) throw new Error(GROQ_NETWORK_HINT, { cause: err });
       throw err;
     }
   };
 
   for (let w = 0; w < windowCount; w++) {
-    const startSample = w * windowSamples;
+    const offsetSec = starts[w];
+    const startSample = Math.floor(offsetSec * 16000);
     const windowPcm = pcm16k.subarray(startSample, startSample + windowSamples);
-    const offsetSec = startSample / 16000;
+    // Zona de propiedad de esta ventana: con el solape, cada ventana
+    // «posee» hasta la mitad del solape con la siguiente; las palabras
+    // del borde se quedan de una sola ventana y no se duplican.
+    const ownFrom = offsetSec + (w > 0 ? GROQ_OVERLAP_SECONDS / 2 : 0);
+    const nextStart = starts[w + 1];
+    const ownTo = nextStart !== undefined ? nextStart + GROQ_OVERLAP_SECONDS / 2 : Infinity;
     onProgress(
       Math.round((w / windowCount) * 100),
       windowCount > 1
@@ -267,27 +291,30 @@ export async function transcribePcmWithGroq(
       for (const wd of data.words) {
         const text = (wd.word || '').trim();
         if (!text) continue;
+        const absStart = wd.start + offsetSec;
+        if (absStart < ownFrom || absStart >= ownTo) continue;
         allChunks.push({
           text,
-          timestamp: [wd.start + offsetSec, typeof wd.end === 'number' ? wd.end + offsetSec : null],
+          timestamp: [absStart, typeof wd.end === 'number' ? wd.end + offsetSec : null],
         });
       }
     } else if (data.segments && data.segments.length > 0) {
       for (const seg of data.segments) {
         const text = (seg.text || '').trim();
         if (!text) continue;
+        const absStart = seg.start + offsetSec;
+        if (absStart < ownFrom || absStart >= ownTo) continue;
         allChunks.push({
           text,
-          timestamp: [seg.start + offsetSec, typeof seg.end === 'number' ? seg.end + offsetSec : null],
+          timestamp: [absStart, typeof seg.end === 'number' ? seg.end + offsetSec : null],
         });
       }
     }
-    if (data.text?.trim()) allTexts.push(data.text.trim());
   }
 
   onProgress(100, 'Transcripción de Groq recibida.');
   if (allChunks.length === 0) throw new Error('Groq no devolvió palabras con tiempos');
-  return { text: allTexts.join(' '), chunks: allChunks };
+  return { text: allChunks.map((c) => c.text).join(' '), chunks: allChunks };
 }
 
 export interface AiMoment {
@@ -376,8 +403,21 @@ export function validateAiMoments(
   return selected;
 }
 
-/** Une segmentos en líneas de hasta ~15 s para el prompt (acota tokens). */
-function buildPromptLines(transcript: TranscriptSegment[]): string {
+/** Presupuesto de caracteres de transcripción para el prompt de momentos. */
+export const GROQ_PROMPT_TRANSCRIPT_MAX_CHARS = 16_000;
+
+/**
+ * Une segmentos en líneas de hasta ~15 s para el prompt. Si el total
+ * supera el presupuesto, se muestrean líneas repartidas por todo el
+ * vídeo: en el plan gratis el límite es de 8.000 tokens por minuto y
+ * una petición que lo supera recibe un 413 que no se arregla esperando
+ * ni cambiando de modelo; hay que acortar la petición conservando la
+ * cobertura completa del vídeo.
+ */
+export function buildPromptLines(
+  transcript: TranscriptSegment[],
+  maxChars: number = GROQ_PROMPT_TRANSCRIPT_MAX_CHARS
+): string {
   const lines: string[] = [];
   let bufStart: number | null = null;
   let bufEnd = 0;
@@ -395,8 +435,45 @@ function buildPromptLines(transcript: TranscriptSegment[]): string {
     if (bufEnd - bufStart >= 15) flush();
   }
   flush();
-  return lines.join('\n');
+  const full = lines.join('\n');
+  if (full.length <= maxChars || lines.length <= 2) return full;
+  const avgLine = full.length / lines.length;
+  const keepCount = Math.max(2, Math.floor(maxChars / avgLine));
+  const step = lines.length / keepCount;
+  const picked: string[] = [];
+  for (let i = 0; i < keepCount; i++) {
+    picked.push(lines[Math.min(lines.length - 1, Math.floor(i * step))]);
+  }
+  // El final del vídeo siempre queda representado.
+  if (picked[picked.length - 1] !== lines[lines.length - 1]) {
+    picked[picked.length - 1] = lines[lines.length - 1];
+  }
+  return picked.join('\n');
 }
+
+/** Esquema de Structured Outputs para la elección de momentos. */
+const MOMENTS_JSON_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['clips'],
+  properties: {
+    clips: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['start', 'end', 'title', 'reason', 'score'],
+        properties: {
+          start: { type: 'number' },
+          end: { type: 'number' },
+          title: { type: 'string' },
+          reason: { type: 'string' },
+          score: { type: 'number' },
+        },
+      },
+    },
+  },
+} as const;
 
 /**
  * Pide al modelo de texto de Groq los mejores momentos para formato corto.
@@ -446,42 +523,86 @@ export async function detectMomentsWithGroq(
     'Formato exacto: {"clips":[{"start":0,"end":0,"title":"...","reason":"...","score":0}]}\n\n' +
     `Transcripción:\n${buildPromptLines(transcript)}`;
 
+  // Structured Outputs (lo que Groq recomienda para producción): los
+  // gpt-oss garantizan el esquema con strict:true; qwen lo admite en
+  // modo best-effort (strict:false). El razonamiento va al mínimo y
+  // oculto para que no se coma el presupuesto de salida y trunque el
+  // JSON (error 400 json_validate_failed, que es reintentable).
+  const buildBody = (model: string) => {
+    const isQwen = model.startsWith('qwen/');
+    return {
+      model,
+      temperature: 0.3,
+      max_completion_tokens: 2048,
+      reasoning_effort: isQwen ? 'none' : 'low',
+      reasoning_format: 'hidden',
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name: 'momentos_clips',
+          strict: !isQwen,
+          schema: MOMENTS_JSON_SCHEMA,
+        },
+      },
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+    };
+  };
+
   // Se prueban los modelos en orden: si el plan no ofrece uno (400/404),
-  // se pasa al siguiente. Clave inválida (401) o límite (429) cortan ahí.
+  // se pasa al siguiente. Clave inválida (401) o petición demasiado
+  // grande para el plan (413) cortan ahí: rotar no los arregla. Ante un
+  // 429 se respeta la espera que pide Groq si es corta.
   let data: { choices?: Array<{ message?: { content?: string } }> } | null = null;
   let lastModelError = '';
   for (const model of GROQ_CHAT_MODELS) {
-    const resp = await fetch(`${GROQ_API_BASE}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.3,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-      }),
-      signal: AbortSignal.timeout(120_000),
-    });
-    if (resp.ok) {
-      data = (await resp.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      break;
+    let retried = false;
+    for (;;) {
+      const resp = await fetch(`${GROQ_API_BASE}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(buildBody(model)),
+        signal: AbortSignal.timeout(120_000),
+      });
+      if (resp.ok) {
+        data = (await resp.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        break;
+      }
+      const bodyText = await resp.text().catch(() => '');
+      const errorDetail = describeGroqHttpError(resp.status, bodyText);
+      if (resp.status === 401) throw new Error(errorDetail);
+      if (resp.status === 413) {
+        throw new Error(
+          `La petición es demasiado grande para el plan de Groq y acortarla no bastó. ${errorDetail}`
+        );
+      }
+      if (resp.status === 429) {
+        const retryAfter = Number(resp.headers.get('retry-after') || '');
+        if (!retried && Number.isFinite(retryAfter) && retryAfter > 0 && retryAfter <= 15) {
+          retried = true;
+          await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
+          continue;
+        }
+        throw new Error(errorDetail);
+      }
+      if (resp.status === 400 && bodyText.includes('json_validate_failed') && !retried) {
+        retried = true;
+        continue;
+      }
+      if (resp.status === 400 || resp.status === 404) {
+        lastModelError = `el modelo ${model} no está disponible en tu plan (${errorDetail})`;
+        break;
+      }
+      throw new Error(errorDetail);
     }
-    const errorDetail = describeGroqHttpError(resp.status, await resp.text().catch(() => ''));
-    if (resp.status === 401) throw new Error(errorDetail);
-    if (resp.status === 429) throw new Error(errorDetail);
-    if (resp.status === 400 || resp.status === 404) {
-      lastModelError = `el modelo ${model} no está disponible en tu plan (${errorDetail})`;
-      continue;
-    }
-    throw new Error(errorDetail);
+    if (data) break;
   }
   if (!data) {
     throw new Error(
