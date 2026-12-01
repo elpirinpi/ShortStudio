@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildPromptLines,
   describeGroqHttpError,
   encodeWav16kMono,
+  groqWindowStarts,
   pickGroqChatModel,
   validateAiMoments,
 } from '../src/utils/groqAi';
+import type { TranscriptSegment } from '../src/types/editor';
 import type { ProjectConfig } from '../src/types/editor';
 
 function baseConfig(overrides: Partial<ProjectConfig> = {}): ProjectConfig {
@@ -55,16 +58,51 @@ describe('describeGroqHttpError', () => {
   });
 });
 
+describe('groqWindowStarts', () => {
+  it('un vídeo corto usa una sola ventana', () => {
+    expect(groqWindowStarts(120)).toEqual([0]);
+    expect(groqWindowStarts(300)).toEqual([0]);
+  });
+  it('las ventanas avanzan con solape de 10 s (paso 290)', () => {
+    expect(groqWindowStarts(301)).toEqual([0, 290]);
+    expect(groqWindowStarts(900)).toEqual([0, 290, 580, 870]);
+  });
+  it('duración cero devuelve el inicio por defecto', () => {
+    expect(groqWindowStarts(0)).toEqual([0]);
+  });
+});
+
+describe('buildPromptLines', () => {
+  const seg = (start: number, text: string): TranscriptSegment => ({
+    start,
+    end: start + 15,
+    text,
+  });
+  it('incluye todas las líneas si caben en el presupuesto', () => {
+    const out = buildPromptLines([seg(0, 'hola'), seg(15, 'mundo')], 16_000);
+    expect(out).toContain('hola');
+    expect(out).toContain('mundo');
+  });
+  it('muestrea repartido por todo el vídeo cuando no cabe (anti-413)', () => {
+    const transcript: TranscriptSegment[] = [];
+    for (let i = 0; i < 200; i++) transcript.push(seg(i * 15, `frase número ${i} con bastante texto`));
+    const out = buildPromptLines(transcript, 2_000);
+    expect(out.length).toBeLessThanOrEqual(2_200);
+    expect(out).toContain('frase número 0');
+    expect(out).toContain('frase número 199');
+  });
+});
+
 describe('pickGroqChatModel', () => {
-  it('elige qwen3.8-27b cuando el plan lo ofrece (el gratis confirmado)', () => {
+  it('elige gpt-oss-120b (Producción) aunque qwen también esté', () => {
     expect(
       pickGroqChatModel(['whisper-large-v3-turbo', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'])
-    ).toBe('qwen/qwen3.8-27b');
+    ).toBe('openai/gpt-oss-120b');
   });
 
-  it('cae a los modelos de respaldo si qwen no está', () => {
-    expect(pickGroqChatModel(['openai/gpt-oss-120b'])).toBe('openai/gpt-oss-120b');
+  it('cae a los modelos de respaldo en orden (20b y luego qwen)', () => {
     expect(pickGroqChatModel(['openai/gpt-oss-20b'])).toBe('openai/gpt-oss-20b');
+    expect(pickGroqChatModel(['qwen/qwen3.8-27b'])).toBe('qwen/qwen3.8-27b');
   });
 
   it('devuelve null si ningún modelo de texto está disponible', () => {
