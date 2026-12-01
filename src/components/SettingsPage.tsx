@@ -26,6 +26,7 @@ import {
   WhisperModelId,
 } from '../types/editor';
 import { getStorageEstimate } from '../utils/db';
+import { testGroqConnection } from '../utils/groqAi';
 
 const SUPABASE_SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS public.shortstudio_projects (
   id TEXT NOT NULL,
@@ -89,6 +90,17 @@ export function SettingsPage({
   const [storage, setStorage] = useState<{ usedMB: number; quotaMB: number } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
+  const [groqTest, setGroqTest] = useState<{
+    state: 'idle' | 'testing' | 'done';
+    ok: boolean;
+    detail: string;
+  }>({ state: 'idle', ok: false, detail: '' });
+
+  const runGroqTest = async () => {
+    setGroqTest({ state: 'testing', ok: false, detail: '' });
+    const result = await testGroqConnection(settings.groqApiKey ?? '');
+    setGroqTest({ state: 'done', ok: result.ok, detail: result.detail });
+  };
   const isDesktopApp = Boolean(window.shortStudioDesktop?.isDesktop);
 
   useEffect(() => {
@@ -204,6 +216,24 @@ export function SettingsPage({
                 <option value="whisper-large-v3">Large v3 (el más preciso)</option>
               </select>
             </label>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={runGroqTest}
+              disabled={groqTest.state === 'testing'}
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white transition-colors"
+            >
+              {groqTest.state === 'testing' ? 'Probando...' : 'Probar conexión'}
+            </button>
+            {groqTest.state === 'done' && (
+              <p
+                className={`text-xs leading-relaxed ${groqTest.ok ? 'text-emerald-400' : 'text-red-400'}`}
+              >
+                {groqTest.detail}
+              </p>
+            )}
           </div>
 
           <p className="text-xs text-slate-400 leading-relaxed">

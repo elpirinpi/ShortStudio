@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { encodeWav16kMono, validateAiMoments } from '../src/utils/groqAi';
+import {
+  encodeWav16kMono,
+  pickGroqChatModel,
+  validateAiMoments,
+} from '../src/utils/groqAi';
 import type { ProjectConfig } from '../src/types/editor';
 
 function baseConfig(overrides: Partial<ProjectConfig> = {}): ProjectConfig {
@@ -34,6 +38,24 @@ describe('encodeWav16kMono', () => {
     const pcm = new Float32Array([2, -2, 0.5]);
     const blob = encodeWav16kMono(pcm);
     expect(blob.size).toBe(44 + 3 * 2);
+  });
+});
+
+describe('pickGroqChatModel', () => {
+  it('elige qwen3.8-27b cuando el plan lo ofrece (el gratis confirmado)', () => {
+    expect(
+      pickGroqChatModel(['whisper-large-v3-turbo', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'])
+    ).toBe('qwen/qwen3.8-27b');
+  });
+
+  it('cae a los modelos de respaldo si qwen no está', () => {
+    expect(pickGroqChatModel(['openai/gpt-oss-120b'])).toBe('openai/gpt-oss-120b');
+    expect(pickGroqChatModel(['openai/gpt-oss-20b'])).toBe('openai/gpt-oss-20b');
+  });
+
+  it('devuelve null si ningún modelo de texto está disponible', () => {
+    expect(pickGroqChatModel(['whisper-large-v3-turbo'])).toBeNull();
+    expect(pickGroqChatModel([])).toBeNull();
   });
 });
 
