@@ -56,7 +56,7 @@ export async function testGroqConnection(apiKey: string): Promise<GroqConnection
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
-    return { ok: false, detail: 'Sin conexión con Groq (revisa tu internet).', chatModel: null };
+    return { ok: false, detail: 'Sin conexión con Groq (revisa tu internet; en algunas redes solo responde con VPN).', chatModel: null };
   }
   if (resp.status === 401) {
     return {
@@ -138,6 +138,24 @@ interface GroqTranscriptionResponse {
   segments?: Array<{ start: number; end: number; text: string }>;
 }
 
+/** Mensaje legible de un error HTTP de Groq a partir de su cuerpo JSON. */
+export function describeGroqHttpError(status: number, bodyText: string): string {
+  let detail = '';
+  try {
+    const parsed = JSON.parse(bodyText) as { error?: { message?: string } };
+    detail = parsed?.error?.message?.trim() || '';
+  } catch {
+    detail = '';
+  }
+  if (!detail) detail = bodyText.trim().slice(0, 200);
+  return detail
+    ? `Groq respondió ${status}: ${detail}`
+    : `Groq respondió ${status}`;
+}
+
+const GROQ_NETWORK_HINT =
+  'Sin conexión con Groq: la petición no llegó. Revisa tu internet; en algunas redes Groq solo responde con VPN.';
+
 /**
  * Transcribe el PCM completo con Groq, ventana a ventana, y devuelve el
  * texto y los fragmentos con tiempos ya desplazados a la línea global,
@@ -154,6 +172,71 @@ export async function transcribePcmWithGroq(
   const allChunks: GroqChunk[] = [];
   const allTexts: string[] = [];
 
+  // La vía principal pasa por el servidor local de la app, que comprime
+  // la ventana con FFmpeg (Opus ~0,9 MB en vez de los 9,6 MB del WAV)
+  // antes de subirla: en conexiones lentas el WAV moría en la primera
+  // ventana. Sin servidor local (modo web) se sube directo a Groq.
+  let useServerRoute = true;
+
+  const transcribeWindowDirect = async (
+    windowPcm: Float32Array
+  ): Promise<GroqTranscriptionResponse> => {
+    const form = new FormData();
+    form.append('file', encodeWav16kMono(windowPcm), 'audio.wav');
+    form.append('model', cfg.sttModel);
+    form.append('response_format', 'verbose_json');
+    form.append('timestamp_granularities[]', 'word');
+    form.append('timestamp_granularities[]', 'segment');
+    if (language && language !== 'auto') form.append('language', language);
+    const resp = await fetch(`${GROQ_API_BASE}/audio/transcriptions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${cfg.apiKey}` },
+      body: form,
+      signal: AbortSignal.timeout(240_000),
+    });
+    if (!resp.ok) {
+      throw new Error(describeGroqHttpError(resp.status, await resp.text().catch(() => '')));
+    }
+    return (await resp.json()) as GroqTranscriptionResponse;
+  };
+
+  const transcribeWindow = async (
+    windowPcm: Float32Array
+  ): Promise<GroqTranscriptionResponse> => {
+    if (useServerRoute) {
+      try {
+        const params = new URLSearchParams({ model: cfg.sttModel });
+        if (language) params.set('language', language);
+        const resp = await fetch(`/api/groq/transcribe?${params.toString()}`, {
+          method: 'POST',
+          headers: { 'x-groq-key': cfg.apiKey, 'Content-Type': 'audio/wav' },
+          body: encodeWav16kMono(windowPcm),
+          signal: AbortSignal.timeout(300_000),
+        });
+        if (resp.status === 404) {
+          useServerRoute = false; // Sin servidor local: subida directa.
+        } else if (!resp.ok) {
+          const payload = (await resp.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(payload?.error || `El puente local respondió ${resp.status}.`);
+        } else {
+          return (await resp.json()) as GroqTranscriptionResponse;
+        }
+      } catch (err) {
+        if (err instanceof TypeError) {
+          useServerRoute = false; // El puente no responde: se prueba directo.
+        } else {
+          throw err;
+        }
+      }
+    }
+    try {
+      return await transcribeWindowDirect(windowPcm);
+    } catch (err) {
+      if (err instanceof TypeError) throw new Error(GROQ_NETWORK_HINT);
+      throw err;
+    }
+  };
+
   for (let w = 0; w < windowCount; w++) {
     const startSample = w * windowSamples;
     const windowPcm = pcm16k.subarray(startSample, startSample + windowSamples);
@@ -165,30 +248,20 @@ export async function transcribePcmWithGroq(
         : 'Transcribiendo con Groq...'
     );
 
-    const form = new FormData();
-    form.append('file', encodeWav16kMono(windowPcm), 'audio.wav');
-    form.append('model', cfg.sttModel);
-    form.append('response_format', 'verbose_json');
-    form.append('timestamp_granularities[]', 'word');
-    form.append('timestamp_granularities[]', 'segment');
-    if (language && language !== 'auto') form.append('language', language);
-
-    const resp = await fetch(`${GROQ_API_BASE}/audio/transcriptions`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${cfg.apiKey}` },
-      body: form,
-      signal: AbortSignal.timeout(180_000),
-    });
-    if (!resp.ok) {
-      throw new Error(
-        resp.status === 401
-          ? 'Groq rechazó la clave (401)'
-          : resp.status === 429
-          ? 'Groq alcanzó su límite de uso (429)'
-          : `Groq respondió ${resp.status}`
-      );
+    let data: GroqTranscriptionResponse;
+    try {
+      data = await transcribeWindow(windowPcm);
+    } catch (err) {
+      // Un tropiezo de red en una ventana no debe tumbar toda la
+      // transcripción: se reintenta una vez antes de rendirse.
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('no pudo contactar') || msg.startsWith('Sin conexión')) {
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        data = await transcribeWindow(windowPcm);
+      } else {
+        throw err;
+      }
     }
-    const data = (await resp.json()) as GroqTranscriptionResponse;
 
     if (data.words && data.words.length > 0) {
       for (const wd of data.words) {
@@ -401,13 +474,14 @@ export async function detectMomentsWithGroq(
       };
       break;
     }
-    if (resp.status === 401) throw new Error('Groq rechazó la clave (401)');
-    if (resp.status === 429) throw new Error('Groq alcanzó su límite de uso (429)');
+    const errorDetail = describeGroqHttpError(resp.status, await resp.text().catch(() => ''));
+    if (resp.status === 401) throw new Error(errorDetail);
+    if (resp.status === 429) throw new Error(errorDetail);
     if (resp.status === 400 || resp.status === 404) {
-      lastModelError = `el modelo ${model} no está disponible en tu plan`;
+      lastModelError = `el modelo ${model} no está disponible en tu plan (${errorDetail})`;
       continue;
     }
-    throw new Error(`Groq respondió ${resp.status}`);
+    throw new Error(errorDetail);
   }
   if (!data) {
     throw new Error(
