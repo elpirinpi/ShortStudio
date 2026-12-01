@@ -1142,9 +1142,11 @@ export async function analyzeVideoLocally(params: {
   aiEngine: AiEngineMode;
   whisperModel: WhisperModelId;
   groq?: GroqConfig | null;
+  /** Motivo ya conocido por el llamador (p. ej. Groq activo sin clave). */
+  groqIssue?: string | null;
   onProgress: (pct: number, stepText: string) => void;
 }): Promise<ClipProject> {
-  const { blob, title, mediaBlobId, config, aiEngine, whisperModel, groq, onProgress } = params;
+  const { blob, title, mediaBlobId, config, aiEngine, whisperModel, groq, onProgress, groqIssue } = params;
 
   onProgress(8, 'Extrayendo metadatos y miniatura del video...');
   const meta = await extractVideoMetadataAndThumbnail(blob);
@@ -1161,7 +1163,13 @@ export async function analyzeVideoLocally(params: {
   let hasRealTranscript = false;
   // Si Groq falla, el motivo queda visible en el motor usado del proyecto
   // (nada de respaldos silenciosos: la usuaria debe saber qué pasó).
+  // groqNote cubre los casos en los que Groq ni siquiera se intenta.
   let groqFailNote = '';
+  let groqNote = groqIssue ?? '';
+  if (groq && aiEngine !== 'whisper-local' && !groqNote) {
+    groqNote =
+      'Groq no se usa con el motor de señales rápidas: elige el motor de transcripción para usarlo';
+  }
 
   if (aiEngine === 'whisper-local' && pcm16k && pcm16k.length > 0) {
     if (groq) {
@@ -1182,6 +1190,8 @@ export async function analyzeVideoLocally(params: {
           transcript = groqSegs;
           engineUsed = `Groq Cloud (${groq.sttModel} · IA en la nube)`;
           hasRealTranscript = true;
+        } else {
+          groqFailNote = 'Groq respondió pero sin segmentos utilizables';
         }
       } catch (err) {
         groqFailNote = err instanceof Error ? err.message : 'error desconocido';
@@ -1266,6 +1276,8 @@ export async function analyzeVideoLocally(params: {
   }
   if (groqFailNote) {
     engineUsed += ` · Groq falló: ${groqFailNote}`;
+  } else if (groqNote) {
+    engineUsed += ` · ${groqNote}`;
   }
   if (!clips) {
     clips = detectViralClips(
