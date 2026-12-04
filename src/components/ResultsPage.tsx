@@ -187,7 +187,7 @@ export function ResultsPage({
     ];
     project.clips.forEach((c, idx) => {
       lines.push(
-        `=== CLIP #${idx + 1}: ${c.title} (${formatTime(c.start)} - ${formatTime(c.end)} · Score ${c.score}/100) ===`
+        `=== CLIP #${idx + 1}: ${c.title} (${formatTime(c.start)} - ${formatTime(c.end)} · Score ${c.score}/100) ===`,
       );
       lines.push(`Motivo viral: ${c.viralReason}`);
       lines.push(`Palabras clave: ${c.keywords.join(', ')}`);
@@ -217,9 +217,7 @@ export function ResultsPage({
       <div className="max-w-6xl mx-auto space-y-7">
         <WizardSteps current={3} />
         <div className="text-center space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight text-white">
-            ¡Tus clips están listos!
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight text-white">¡Tus clips están listos!</h1>
           <p className="text-sm text-slate-400">
             {project.clips.length} clips creados de «{project.title}»
           </p>
@@ -374,7 +372,8 @@ export function ResultsPage({
                   Video original no encontrado en este dispositivo
                 </p>
                 <p className="text-[11px] text-amber-200/80">
-                  Tus clips, cortes y subtítulos siguen guardados. Re-vincula el archivo «{project.mediaName}» desde tu PC para previsualizar y exportar.
+                  Tus clips, cortes y subtítulos siguen guardados. Re-vincula el archivo «
+                  {project.mediaName}» desde tu PC para previsualizar y exportar.
                 </p>
               </div>
             </div>
@@ -409,7 +408,8 @@ export function ResultsPage({
                   Aún no hay clips en este proyecto
                 </p>
                 <p className="text-xs text-slate-400">
-                  Selecciona manualmente los momentos exactos de tu video para crear tus Shorts 9:16.
+                  Selecciona manualmente los momentos exactos de tu video para crear tus Shorts
+                  9:16.
                 </p>
               </div>
               {onOpenManualClipModal && (
@@ -438,11 +438,7 @@ export function ResultsPage({
                 key={clip.id}
                 className="bg-[#12151c] border border-white/[0.06] hover:border-white/[0.1] transition-colors rounded-2xl p-6 flex flex-col md:flex-row gap-7"
               >
-                <ClipPreviewPlayer
-                  clip={clip}
-                  mediaUrl={mediaUrl}
-                  isDemo={project.isDemo}
-                />
+                <ClipPreviewPlayer clip={clip} mediaUrl={mediaUrl} isDemo={project.isDemo} />
 
                 <div className="flex-1 min-w-0 flex flex-col justify-between gap-5">
                   <div className="space-y-3.5">
@@ -451,9 +447,7 @@ export function ResultsPage({
                         <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-slate-400">
                           <span>Clip #{idx + 1}</span>
                           <span aria-hidden="true">·</span>
-                          <span>
-                            {getEffectiveOutputDuration(clip.editorSettings).toFixed(1)}s
-                          </span>
+                          <span>{getEffectiveOutputDuration(clip.editorSettings).toFixed(1)}s</span>
                           <span aria-hidden="true">·</span>
                           <span>{clip.subtitles.length} bloques de subtítulo</span>
                           {clip.editorSettings.silenceCutEnabled && (
@@ -543,8 +537,8 @@ export function ResultsPage({
                             clip.score >= 85
                               ? 'text-emerald-400'
                               : clip.score >= 70
-                              ? 'text-amber-400'
-                              : 'text-slate-200'
+                                ? 'text-amber-400'
+                                : 'text-slate-200'
                           }`}
                         >
                           {clip.score}/100
@@ -601,9 +595,7 @@ export function ResultsPage({
                     {onToggleClipSilenceCut && (
                       <button
                         type="button"
-                        disabled={
-                          compactingClipId === clip.id || (!project.isDemo && !mediaUrl)
-                        }
+                        disabled={compactingClipId === clip.id || (!project.isDemo && !mediaUrl)}
                         onClick={() => onToggleClipSilenceCut(project.id, clip.id)}
                         className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer whitespace-nowrap disabled:opacity-45 transition-colors ${
                           clip.editorSettings.silenceCutEnabled
@@ -620,8 +612,8 @@ export function ResultsPage({
                           {compactingClipId === clip.id
                             ? 'Analizando...'
                             : clip.editorSettings.silenceCutEnabled
-                            ? 'Silencios Recortados'
-                            : 'Compactar Silencios'}
+                              ? 'Silencios Recortados'
+                              : 'Compactar Silencios'}
                         </span>
                       </button>
                     )}
@@ -642,8 +634,8 @@ export function ResultsPage({
                       <Download className="w-3.5 h-3.5 text-slate-400" />
                       <span>Descargar .SRT</span>
                     </button>
-                    {onDeleteClip && (
-                      confirmDeleteClipId === clip.id ? (
+                    {onDeleteClip &&
+                      (confirmDeleteClipId === clip.id ? (
                         <div className="inline-flex items-center gap-1.5 ml-auto">
                           <button
                             type="button"
@@ -673,8 +665,7 @@ export function ResultsPage({
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Eliminar</span>
                         </button>
-                      )
-                    )}
+                      ))}
                   </div>
                 </div>
               </article>

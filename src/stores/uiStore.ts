@@ -83,8 +83,7 @@ export const useUiStore = create<UiStore>((set) => ({
   urlProgressPercent: 0,
   setActiveView: (action) =>
     set((s) => ({ activeView: resolveSetStateAction(s.activeView, action) })),
-  setToastMsg: (action) =>
-    set((s) => ({ toastMsg: resolveSetStateAction(s.toastMsg, action) })),
+  setToastMsg: (action) => set((s) => ({ toastMsg: resolveSetStateAction(s.toastMsg, action) })),
   notify: (msg) => {
     set({ toastMsg: msg });
     if (toastTimer) window.clearTimeout(toastTimer);

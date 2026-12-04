@@ -3,13 +3,7 @@
 // none, waiting, trial, paid, expired y suspended. «Por vencer» y
 // «pendiente de aprobación» se derivan en el cliente.
 
-export type LicenseState =
-  | 'none'
-  | 'waiting'
-  | 'trial'
-  | 'paid'
-  | 'expired'
-  | 'suspended';
+export type LicenseState = 'none' | 'waiting' | 'trial' | 'paid' | 'expired' | 'suspended';
 
 export interface Account {
   account_id: string;
@@ -43,10 +37,7 @@ export interface PendingAccount {
  * filtrada por el texto de búsqueda y ordenada por fecha de registro
  * (la más antigua primero: es la que más lleva esperando).
  */
-export function buildPendingAccounts(
-  pending: PendingAccount[],
-  query: string,
-): PendingAccount[] {
+export function buildPendingAccounts(pending: PendingAccount[], query: string): PendingAccount[] {
   const q = query.trim().toLowerCase();
   const seen = new Set<string>();
   const list: PendingAccount[] = [];
@@ -57,12 +48,8 @@ export function buildPendingAccounts(
     list.push(p);
   }
   list.sort((a, b) => {
-    const ta = a.created_at
-      ? new Date(a.created_at).getTime()
-      : Number.POSITIVE_INFINITY;
-    const tb = b.created_at
-      ? new Date(b.created_at).getTime()
-      : Number.POSITIVE_INFINITY;
+    const ta = a.created_at ? new Date(a.created_at).getTime() : Number.POSITIVE_INFINITY;
+    const tb = b.created_at ? new Date(b.created_at).getTime() : Number.POSITIVE_INFINITY;
     return ta - tb || a.email.localeCompare(b.email);
   });
   return list;
@@ -107,10 +94,7 @@ export function isExpiringSoon(a: Account, now: number = Date.now()): boolean {
   return d !== null && d >= 0 && d <= EXPIRING_SOON_DAYS;
 }
 
-export function isPendingApproval(
-  a: Account,
-  extras: AccountExtras | null,
-): boolean {
+export function isPendingApproval(a: Account, extras: AccountExtras | null): boolean {
   if (!extras) return false;
   return extras[a.account_id]?.approved === false;
 }
@@ -241,11 +225,7 @@ const STATE_ORDER: Record<string, number> = {
   none: 5,
 };
 
-export function sortAccounts(
-  rows: Account[],
-  key: SortKey,
-  dir: SortDir,
-): Account[] {
+export function sortAccounts(rows: Account[], key: SortKey, dir: SortDir): Account[] {
   const sign = dir === 'asc' ? 1 : -1;
   const sorted = [...rows];
   sorted.sort((a, b) => {
@@ -254,7 +234,8 @@ export function sortAccounts(
       const tb = b.expires_at ? new Date(b.expires_at).getTime() : null;
       let cmp: number;
       if (ta === null && tb === null) cmp = 0;
-      else if (ta === null) cmp = 1; // sin vencimiento, al final al ascender
+      else if (ta === null)
+        cmp = 1; // sin vencimiento, al final al ascender
       else if (tb === null) cmp = -1;
       else cmp = ta - tb;
       return cmp * sign || a.email.localeCompare(b.email);

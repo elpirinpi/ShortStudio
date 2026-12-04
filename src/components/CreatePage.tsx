@@ -123,7 +123,7 @@ export function CreatePage({
   const [step, setStep] = useState<1 | 2>(1);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [focusStartText, setFocusStartText] = useState(() =>
-    formatMinuteInput(config.focusStartSec)
+    formatMinuteInput(config.focusStartSec),
   );
   const [focusEndText, setFocusEndText] = useState(() => formatMinuteInput(config.focusEndSec));
   const [urlInput, setUrlInput] = useState('');
@@ -323,7 +323,9 @@ export function CreatePage({
                   disabled={!urlInput.trim() || analyzing || urlLoading}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium text-slate-100 bg-[#181c25] hover:bg-[#202633] disabled:opacity-45 cursor-pointer whitespace-nowrap transition-colors"
                 >
-                  {urlLoading && <LoaderCircle className="w-3.5 h-3.5 animate-spin text-blue-400" />}
+                  {urlLoading && (
+                    <LoaderCircle className="w-3.5 h-3.5 animate-spin text-blue-400" />
+                  )}
                   <span>
                     {urlLoading
                       ? `Descargando ${Math.max(0, Math.min(100, Math.round(urlProgressPercent)))}%`
@@ -493,9 +495,9 @@ export function CreatePage({
                   className="w-full bg-[#0b0d12] border border-white/[0.08] rounded-2xl px-4 py-3.5 text-sm text-slate-100 focus:outline-none focus:border-blue-500/70"
                 />
                 <span className="text-xs leading-relaxed text-slate-500">
-                  Opcional. Escribe palabras o temas y la app buscará esos momentos en lo que
-                  se dice en el vídeo, y los elegirá primero. Si lo dejas vacío, la app elige
-                  los mejores momentos por su cuenta.
+                  Opcional. Escribe palabras o temas y la app buscará esos momentos en lo que se
+                  dice en el vídeo, y los elegirá primero. Si lo dejas vacío, la app elige los
+                  mejores momentos por su cuenta.
                 </span>
               </label>
 
@@ -585,38 +587,36 @@ export function CreatePage({
                         Perfiles Comerciales (1 clic)
                       </h2>
                       <div className="grid grid-cols-2 gap-2">
-                        {(
-                          [
-                            {
-                              label: 'Podcast / Entrevista',
-                              ratio: '9:16' as TargetRatio,
-                              framing: 'cover' as FitMode,
-                              preset: 'hormozi' as SubtitlePresetId,
-                              face: true,
-                            },
-                            {
-                              label: 'Hook Viral Rápido',
-                              ratio: '9:16' as TargetRatio,
-                              framing: 'cover' as FitMode,
-                              preset: 'mrbeast' as SubtitlePresetId,
-                              face: true,
-                            },
-                            {
-                              label: 'Tutorial / Pantalla',
-                              ratio: '9:16' as TargetRatio,
-                              framing: 'blur' as FitMode,
-                              preset: 'capcut' as SubtitlePresetId,
-                              face: false,
-                            },
-                            {
-                              label: 'Marca Personal / Ads',
-                              ratio: '1:1' as TargetRatio,
-                              framing: 'cover' as FitMode,
-                              preset: 'glass' as SubtitlePresetId,
-                              face: true,
-                            },
-                          ]
-                        ).map((tpl) => (
+                        {[
+                          {
+                            label: 'Podcast / Entrevista',
+                            ratio: '9:16' as TargetRatio,
+                            framing: 'cover' as FitMode,
+                            preset: 'hormozi' as SubtitlePresetId,
+                            face: true,
+                          },
+                          {
+                            label: 'Hook Viral Rápido',
+                            ratio: '9:16' as TargetRatio,
+                            framing: 'cover' as FitMode,
+                            preset: 'mrbeast' as SubtitlePresetId,
+                            face: true,
+                          },
+                          {
+                            label: 'Tutorial / Pantalla',
+                            ratio: '9:16' as TargetRatio,
+                            framing: 'blur' as FitMode,
+                            preset: 'capcut' as SubtitlePresetId,
+                            face: false,
+                          },
+                          {
+                            label: 'Marca Personal / Ads',
+                            ratio: '1:1' as TargetRatio,
+                            framing: 'cover' as FitMode,
+                            preset: 'glass' as SubtitlePresetId,
+                            face: true,
+                          },
+                        ].map((tpl) => (
                           <button
                             key={tpl.label}
                             type="button"
@@ -752,8 +752,8 @@ export function CreatePage({
                           />
                         </div>
                         <span className="text-[10px] leading-relaxed text-slate-500">
-                          Si marcas un tramo, los shorts saldrán primero de ahí. Déjalo vacío
-                          para que la app elija de todo el vídeo. Formato: minutos o min:seg.
+                          Si marcas un tramo, los shorts saldrán primero de ahí. Déjalo vacío para
+                          que la app elija de todo el vídeo. Formato: minutos o min:seg.
                         </span>
                       </div>
 
@@ -784,9 +784,7 @@ export function CreatePage({
                           type="checkbox"
                           checked={config.generateProgressBar}
                           disabled={analyzing}
-                          onChange={(e) =>
-                            onUpdateConfig('generateProgressBar', e.target.checked)
-                          }
+                          onChange={(e) => onUpdateConfig('generateProgressBar', e.target.checked)}
                           className="w-4 h-4 accent-blue-500 cursor-pointer"
                         />
                       </label>

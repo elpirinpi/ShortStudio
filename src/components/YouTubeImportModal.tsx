@@ -141,20 +141,21 @@ export function YouTubeImportModal({
         <div className="p-5 space-y-4">
           {isDesktopApp ? (
             <p className="text-xs text-slate-300 leading-relaxed">
-              YouTube bloqueó la descarga automática de este vídeo con su control anti-bots,
-              incluso después de actualizar el motor de descarga y reintentar. No es tu equipo:
-              pasa con ciertos vídeos. Como alternativa, el Conector Windows lo descarga desde
-              tu PC con otro método y suele pasar ese bloqueo: el{' '}
+              YouTube bloqueó la descarga automática de este vídeo con su control anti-bots, incluso
+              después de actualizar el motor de descarga y reintentar. No es tu equipo: pasa con
+              ciertos vídeos. Como alternativa, el Conector Windows lo descarga desde tu PC con otro
+              método y suele pasar ese bloqueo: el{' '}
               <strong className="text-white">MP4 1080p sin cookies</strong> llega a tu carpeta{' '}
               <strong className="text-slate-100">Descargas\ShortStudio</strong> y se carga al
               editor.
             </p>
           ) : (
             <p className="text-xs text-slate-300 leading-relaxed">
-              YouTube bloquea descargas automáticas desde servidores en la nube, pero desde tu propia PC
-              Windows descarga el <strong className="text-white">MP4 1080p sin cookies</strong>{' '}
-              directamente a tu carpeta <strong className="text-slate-100">Descargas\ShortStudio</strong> y
-              lo carga al editor.
+              YouTube bloquea descargas automáticas desde servidores en la nube, pero desde tu
+              propia PC Windows descarga el{' '}
+              <strong className="text-white">MP4 1080p sin cookies</strong> directamente a tu
+              carpeta <strong className="text-slate-100">Descargas\ShortStudio</strong> y lo carga
+              al editor.
             </p>
           )}
 
@@ -163,12 +164,12 @@ export function YouTubeImportModal({
               {connectorStatus.connected ? (
                 <>
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="font-medium text-emerald-300">
-                    Conector Windows conectado
-                  </span>
+                  <span className="font-medium text-emerald-300">Conector Windows conectado</span>
                   {connectorStatus.saveDir && (
                     <>
-                      <span className="text-slate-600" aria-hidden="true">·</span>
+                      <span className="text-slate-600" aria-hidden="true">
+                        ·
+                      </span>
                       <span className="text-slate-400 font-mono text-[11px] truncate max-w-[230px]">
                         {connectorStatus.saveDir}
                       </span>
@@ -254,9 +255,10 @@ export function YouTubeImportModal({
               </span>
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              Al darle doble clic prepara automáticamente <strong className="text-slate-300">yt-dlp</strong> y{' '}
-              <strong className="text-slate-300">FFmpeg</strong> en tu PC (sin instalar Python ni Node.js).
-              Deja su ventana abierta mientras descargas.
+              Al darle doble clic prepara automáticamente{' '}
+              <strong className="text-slate-300">yt-dlp</strong> y{' '}
+              <strong className="text-slate-300">FFmpeg</strong> en tu PC (sin instalar Python ni
+              Node.js). Deja su ventana abierta mientras descargas.
             </p>
             <button
               type="button"

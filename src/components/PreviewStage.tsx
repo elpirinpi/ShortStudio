@@ -63,8 +63,8 @@ export function PreviewStage({
     ratio === '16:9'
       ? 'w-full max-w-full aspect-video max-h-full'
       : ratio === '1:1'
-      ? 'h-full max-h-full aspect-square'
-      : 'h-full max-h-full aspect-[9/16]';
+        ? 'h-full max-h-full aspect-square'
+        : 'h-full max-h-full aspect-[9/16]';
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!hasMediaOrDemo) return;
@@ -105,9 +105,7 @@ export function PreviewStage({
             type="button"
             onClick={() => onSafeZoneChange(sz.id)}
             className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-              safeZone === sz.id
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-400 hover:text-slate-100'
+              safeZone === sz.id ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             {sz.label}

@@ -16,7 +16,7 @@ export function formatSrtTimestamp(sec: number): string {
   const ms = Math.round((sec % 1) * 1000);
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(
     2,
-    '0'
+    '0',
   )},${String(Math.min(999, ms)).padStart(3, '0')}`;
 }
 
@@ -26,7 +26,7 @@ export function exportSubtitlesToSRT(subtitles: SubtitleCue[]): string {
     .map((cue, index) => {
       const cleanText = cue.text.replace(/\*([^*]+)\*/g, '$1').trim();
       return `${index + 1}\n${formatSrtTimestamp(cue.start)} --> ${formatSrtTimestamp(
-        cue.end
+        cue.end,
       )}\n${cleanText}`;
     })
     .join('\n\n');
@@ -51,7 +51,10 @@ export function hexToRgba(hex: string, alpha: number): string {
 }
 
 export function parseSRT(srtText: string): SubtitleCue[] {
-  const blocks = srtText.replace(/\r\n/g, '\n').trim().split(/\n\s*\n/);
+  const blocks = srtText
+    .replace(/\r\n/g, '\n')
+    .trim()
+    .split(/\n\s*\n/);
   const parsed: SubtitleCue[] = [];
 
   const toSeconds = (tc: string): number => {
@@ -98,7 +101,7 @@ export function splitScriptToSubtitles(
   scriptText: string,
   wordsPerBlock: number,
   trimStart: number,
-  trimEnd: number
+  trimEnd: number,
 ): SubtitleCue[] {
   const words = scriptText.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];

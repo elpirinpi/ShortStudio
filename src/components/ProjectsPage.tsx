@@ -46,8 +46,7 @@ export function ProjectsPage({
       if (filterMode === 'local' && p.isDemo) return false;
       if (!q) return true;
       return (
-        p.title.toLowerCase().includes(q) ||
-        p.clips.some((c) => c.title.toLowerCase().includes(q))
+        p.title.toLowerCase().includes(q) || p.clips.some((c) => c.title.toLowerCase().includes(q))
       );
     });
   }, [projects, query, filterMode]);
@@ -164,7 +163,9 @@ export function ProjectsPage({
                         <div className="flex flex-col items-center gap-1.5 text-slate-500">
                           <FileVideo className="w-7 h-7" />
                           <span className="text-[11px]">
-                            {project.isDemo ? 'Proyecto Demo' : `${project.width}×${project.height}`}
+                            {project.isDemo
+                              ? 'Proyecto Demo'
+                              : `${project.width}×${project.height}`}
                           </span>
                         </div>
                       )}

@@ -1,0 +1,19 @@
+# Dependencias y artefactos generados
+node_modules
+dist
+build
+coverage
+release
+release-admin
+bin
+electron/dist
+electron/dist-server
+electron/node_modules
+
+# Lockfiles (se gestionan con npm, no con Prettier)
+package-lock.json
+electron/package-lock.json
+bun.lock
+
+# Logs
+*.log

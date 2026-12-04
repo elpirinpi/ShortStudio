@@ -32,7 +32,7 @@ describe('buildSpeakerTrackKeyframes · orador activo', () => {
   it('sigue a quien habla y cambia cuando el otro toma la palabra', () => {
     const samples = twoPeople(
       (t) => (t >= 10 ? 0.12 : 0.005),
-      (t) => (t < 10 ? 0.1 : 0.005)
+      (t) => (t < 10 ? 0.1 : 0.005),
     );
     expect(xAt(samples, 5)).toBeCloseTo(B_X, 3);
     expect(xAt(samples, 17)).toBeCloseTo(A_X, 3);
@@ -41,7 +41,7 @@ describe('buildSpeakerTrackKeyframes · orador activo', () => {
   it('un gesto corto de la otra persona no roba el encuadre', () => {
     const samples = twoPeople(
       (t) => (t === 8 ? 0.3 : 0.004),
-      () => 0.08
+      () => 0.08,
     );
     expect(xAt(samples, 8)).toBeCloseTo(B_X, 3);
     expect(xAt(samples, 10)).toBeCloseTo(B_X, 3);
@@ -53,7 +53,7 @@ describe('buildSpeakerTrackKeyframes · orador activo', () => {
     // mueve mucho, pero sin voz no debe tomar el encuadre.
     const samples = twoPeople(
       (t) => (t > 6 ? 0.12 : 0.004),
-      (t) => (t <= 6 ? 0.06 : 0.004)
+      (t) => (t <= 6 ? 0.06 : 0.004),
     );
     const isSpeech = (t: number) => t <= 6;
     expect(xAt(samples, 4, isSpeech)).toBeCloseTo(B_X, 3);
@@ -72,7 +72,7 @@ describe('buildSpeakerTrackKeyframes · orador activo', () => {
   it('si una muestra no detecta caras, mantiene la última posición', () => {
     const samples = twoPeople(
       () => 0.004,
-      () => 0.09
+      () => 0.09,
     );
     samples[6].faces = []; // t = 3 sin detecciones
     const kfs = buildSpeakerTrackKeyframes(samples, { minHoldSec: 1.2 });

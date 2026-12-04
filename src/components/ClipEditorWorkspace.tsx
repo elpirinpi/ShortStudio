@@ -32,7 +32,7 @@ interface ClipEditorWorkspaceProps {
     projectId: string,
     clipId: string,
     settings: EditorSettings,
-    subtitles: SubtitleCue[]
+    subtitles: SubtitleCue[],
   ) => void;
   onBackToResults: () => void;
   onNotify: (msg: string) => void;
@@ -63,7 +63,7 @@ export const ClipEditorWorkspace = forwardRef<ClipEditorHandle, ClipEditorWorksp
       onNotify,
       onExportStateChange,
     },
-    ref
+    ref,
   ) {
     const [activeTab, setActiveTab] = useState<LeftTab>('subs');
     const [safeZone, setSafeZone] = useState<SafeZoneMode>('none');
@@ -71,7 +71,7 @@ export const ClipEditorWorkspace = forwardRef<ClipEditorHandle, ClipEditorWorksp
     const [settings, setSettings] = useState<EditorSettings>(DEFAULT_SETTINGS);
     const [subtitles, setSubtitles] = useState<SubtitleCue[]>(DEFAULT_SUBTITLES);
     const [selectedSubId, setSelectedSubId] = useState<number | null>(
-      DEFAULT_SUBTITLES[0]?.id ?? null
+      DEFAULT_SUBTITLES[0]?.id ?? null,
     );
 
     const [hasMedia, setHasMedia] = useState(false);
@@ -97,7 +97,7 @@ export const ClipEditorWorkspace = forwardRef<ClipEditorHandle, ClipEditorWorksp
     const [exportFormat, setExportFormat] = useState<ExportFormatOption>('mp4-h264');
     const [exportProgress, setExportProgress] = useState(0);
     const [exportStatus, setExportStatus] = useState(
-      'Preparando renderizado con mezcla de audio...'
+      'Preparando renderizado con mezcla de audio...',
     );
     const [scriptModalOpen, setScriptModalOpen] = useState(false);
     const [audioProfile, setAudioProfile] = useState<AudioProfile | null>(null);
@@ -113,7 +113,7 @@ export const ClipEditorWorkspace = forwardRef<ClipEditorHandle, ClipEditorWorksp
     const undoStackRef = useRef<Array<{ settings: EditorSettings; subtitles: SubtitleCue[] }>>([]);
     const redoStackRef = useRef<Array<{ settings: EditorSettings; subtitles: SubtitleCue[] }>>([]);
     const lastCommittedRef = useRef<{ settings: EditorSettings; subtitles: SubtitleCue[] } | null>(
-      null
+      null,
     );
     const isRestoringHistoryRef = useRef(false);
     const historyTimerRef = useRef<number | null>(null);
@@ -182,7 +182,6 @@ export const ClipEditorWorkspace = forwardRef<ClipEditorHandle, ClipEditorWorksp
     useEffect(() => {
       onExportStateChange({ isExporting, canExport: hasMedia || isDemo });
     }, [isExporting, hasMedia, isDemo, onExportStateChange]);
-
 
     const bagCore: EditorBagCore = {
       activeProject,
@@ -344,7 +343,7 @@ export const ClipEditorWorkspace = forwardRef<ClipEditorHandle, ClipEditorWorksp
       () => ({
         triggerExport: exporter.openExportFlow,
       }),
-      [exporter.openExportFlow]
+      [exporter.openExportFlow],
     );
     return (
       <ClipEditorView
@@ -356,5 +355,5 @@ export const ClipEditorWorkspace = forwardRef<ClipEditorHandle, ClipEditorWorksp
         {...exporter}
       />
     );
-  }
+  },
 );

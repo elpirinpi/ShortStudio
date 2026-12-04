@@ -57,7 +57,7 @@ async function saveProfileToDb(profile: AudioProfile): Promise<void> {
 async function computeProfileInBrowser(
   mediaBlobId: string,
   source: Blob | string,
-  numBins = 360
+  numBins = 360,
 ): Promise<AudioProfile | null> {
   try {
     if (source instanceof Blob && source.size > 95 * 1024 * 1024) {

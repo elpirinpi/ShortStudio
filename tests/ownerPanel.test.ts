@@ -38,15 +38,9 @@ describe('daysUntil e isExpiringSoon', () => {
   it('marca por vencer solo activas a 7 días o menos', () => {
     expect(isExpiringSoon(paid({ expires_at: inDays(7) }), NOW)).toBe(true);
     expect(isExpiringSoon(paid({ expires_at: inDays(8) }), NOW)).toBe(false);
-    expect(
-      isExpiringSoon(paid({ state: 'trial', expires_at: inDays(1) }), NOW),
-    ).toBe(true);
-    expect(
-      isExpiringSoon(paid({ state: 'expired', expires_at: inDays(1) }), NOW),
-    ).toBe(false);
-    expect(
-      isExpiringSoon(paid({ state: 'paid', expires_at: inDays(-1) }), NOW),
-    ).toBe(false);
+    expect(isExpiringSoon(paid({ state: 'trial', expires_at: inDays(1) }), NOW)).toBe(true);
+    expect(isExpiringSoon(paid({ state: 'expired', expires_at: inDays(1) }), NOW)).toBe(false);
+    expect(isExpiringSoon(paid({ state: 'paid', expires_at: inDays(-1) }), NOW)).toBe(false);
   });
 
   it('la etiqueta visible y el distintivo reflejan el aviso de vencimiento', () => {
@@ -62,7 +56,12 @@ describe('computeStats', () => {
     paid(),
     paid({ account_id: 'a2', email: 'dos@example.com', expires_at: inDays(3) }),
     paid({ account_id: 'a3', email: 'tres@example.com', state: 'trial', expires_at: inDays(30) }),
-    paid({ account_id: 'a4', email: 'cuatro@example.com', state: 'expired', expires_at: inDays(-5) }),
+    paid({
+      account_id: 'a4',
+      email: 'cuatro@example.com',
+      state: 'expired',
+      expires_at: inDays(-5),
+    }),
     paid({ account_id: 'a5', email: 'cinco@example.com', state: 'suspended' }),
     paid({ account_id: 'a6', email: 'seis@example.com', state: 'waiting', expires_at: null }),
     paid({ account_id: 'a7', email: 'siete@example.com', state: 'none', expires_at: null }),
@@ -103,11 +102,7 @@ describe('matchesFilter y sortAccounts', () => {
   it('filtra por estado base y por vencer', () => {
     expect(rows.filter((r) => matchesFilter(r, 'all', null, NOW))).toHaveLength(3);
     expect(rows.filter((r) => matchesFilter(r, 'expired', null, NOW))).toHaveLength(1);
-    expect(
-      rows.filter((r) =>
-        matchesFilter(r, 'expiring', null, NOW),
-      ),
-    ).toHaveLength(0);
+    expect(rows.filter((r) => matchesFilter(r, 'expiring', null, NOW))).toHaveLength(0);
   });
 
   it('ordena por vencimiento con los nulos al final y por correo', () => {
@@ -149,17 +144,11 @@ describe('buildPendingAccounts (pendientes de aprobación)', () => {
   ];
 
   it('ordena por fecha de registro, la más antigua primero y sin fecha al final', () => {
-    expect(buildPendingAccounts(pending, '').map((p) => p.account_id)).toEqual([
-      'p1',
-      'p2',
-      'p3',
-    ]);
+    expect(buildPendingAccounts(pending, '').map((p) => p.account_id)).toEqual(['p1', 'p2', 'p3']);
   });
 
   it('filtra por el texto de búsqueda sin distinguir mayúsculas', () => {
-    expect(buildPendingAccounts(pending, 'PRIMERA').map((p) => p.account_id)).toEqual([
-      'p1',
-    ]);
+    expect(buildPendingAccounts(pending, 'PRIMERA').map((p) => p.account_id)).toEqual(['p1']);
     expect(buildPendingAccounts(pending, 'nadie')).toHaveLength(0);
   });
 

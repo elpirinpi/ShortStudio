@@ -74,17 +74,7 @@ async function renderExactAudioMix(params: {
   volVideo: number;
   volBgm: number;
 }): Promise<AudioBuffer> {
-  const {
-    source,
-    isDemo,
-    bgmUrl,
-    hasBgm,
-    segments,
-    outDuration,
-    speed,
-    volVideo,
-    volBgm,
-  } = params;
+  const { source, isDemo, bgmUrl, hasBgm, segments, outDuration, speed, volVideo, volBgm } = params;
 
   const totalSamples = Math.max(1, Math.ceil(outDuration * AUDIO_SAMPLE_RATE));
   const offline = new OfflineAudioContext(2, totalSamples, AUDIO_SAMPLE_RATE);
@@ -187,7 +177,7 @@ function encodeAudioBufferToWavBlob(audioBuffer: AudioBuffer): Blob {
 
 async function selectVideoEncoderConfig(
   width: number,
-  height: number
+  height: number,
 ): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder !== 'function') return null;
 
@@ -236,7 +226,7 @@ async function selectAudioEncoderConfig(): Promise<AudioEncoderConfig | null> {
 async function seekVideoExact(
   video: HTMLVideoElement,
   targetTime: number,
-  maxTime: number
+  maxTime: number,
 ): Promise<void> {
   const clamped = Math.max(0, Math.min(maxTime, targetTime));
   if (Math.abs(video.currentTime - clamped) < 0.004 && video.readyState >= 2) {
@@ -261,7 +251,7 @@ async function seekVideoExact(
 export async function uploadBlobInChunks(
   blob: Blob,
   part: 'video' | 'audio',
-  jobId: string
+  jobId: string,
 ): Promise<void> {
   for (let offset = 0; offset < blob.size; offset += CHUNK_UPLOAD_BYTES) {
     const chunk = blob.slice(offset, Math.min(blob.size, offset + CHUNK_UPLOAD_BYTES));
@@ -315,7 +305,7 @@ export async function exportClipWithFfmpeg(
   params: OfflineExportParams & {
     bgmBlob?: Blob | null;
     saveToBatchFolder?: { projectTitle: string; fileName: string };
-  }
+  },
 ): Promise<OfflineExportResult> {
   const {
     source,
@@ -337,9 +327,9 @@ export async function exportClipWithFfmpeg(
   try {
     const canUseDiskMediaId = Boolean(
       mediaBlobId &&
-        /^[a-zA-Z0-9_-]{4,80}$/.test(mediaBlobId) &&
-        typeof source === 'string' &&
-        source.includes('/api/local-media/')
+      /^[a-zA-Z0-9_-]{4,80}$/.test(mediaBlobId) &&
+      typeof source === 'string' &&
+      source.includes('/api/local-media/'),
     );
 
     const initRes = await fetch('/api/media-job/init', { method: 'POST' });
@@ -435,9 +425,7 @@ export async function exportClipWithFfmpeg(
   }
 }
 
-export async function exportClipOffline(
-  params: OfflineExportParams
-): Promise<OfflineExportResult> {
+export async function exportClipOffline(params: OfflineExportParams): Promise<OfflineExportResult> {
   const { source, isDemo, bgmUrl, hasBgm, settings, subtitles, signal, onProgress } = params;
 
   if (typeof VideoFrame !== 'function' || typeof VideoEncoder !== 'function') {
@@ -530,7 +518,7 @@ export async function exportClipOffline(
     const segments = getEffectiveSpeechSegments(clampedSettings);
     const srcDuration = Math.max(
       0.1,
-      segments.reduce((acc, seg) => acc + Math.max(0, seg.end - seg.start), 0)
+      segments.reduce((acc, seg) => acc + Math.max(0, seg.end - seg.start), 0),
     );
     const outDuration = srcDuration / speed;
     const totalFrames = Math.max(1, Math.round(outDuration * EXPORT_FPS));
@@ -690,7 +678,7 @@ export async function exportClipOffline(
         const pct = 5 + ((i + 1) / totalFrames) * (useClientAudioEncoder ? 92 : 85);
         onProgress(
           pct,
-          `Renderizando ${resLabel} · ${Math.round(pct)}% (${formatTime(outTimeSec)} / ${formatTime(outDuration)})`
+          `Renderizando ${resLabel} · ${Math.round(pct)}% (${formatTime(outTimeSec)} / ${formatTime(outDuration)})`,
         );
         if (isDemo) {
           await new Promise((r) => window.setTimeout(r, 0));
@@ -817,15 +805,19 @@ export async function exportClipsBatch(params: {
     }
 
     const clip = clips[i];
-    const safeTitle = clip.title
-      .replace(/[<>:"/\\|?*]+/g, '')
-      .trim()
-      .replace(/\s+/g, '_')
-      .slice(0, 40) || `Clip_${i + 1}`;
+    const safeTitle =
+      clip.title
+        .replace(/[<>:"/\\|?*]+/g, '')
+        .trim()
+        .replace(/\s+/g, '_')
+        .slice(0, 40) || `Clip_${i + 1}`;
     const fileName = `${String(i + 1).padStart(2, '0')}_${safeTitle}.mp4`;
 
     const report = (clipPct: number, statusText: string) => {
-      const overallPct = Math.min(100, Math.round(((i + clipPct / 100) / Math.max(1, total)) * 100));
+      const overallPct = Math.min(
+        100,
+        Math.round(((i + clipPct / 100) / Math.max(1, total)) * 100),
+      );
       onProgress({
         completed,
         total,
@@ -898,4 +890,3 @@ export async function exportClipsBatch(params: {
     failedClips,
   };
 }
-

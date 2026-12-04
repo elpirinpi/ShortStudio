@@ -123,7 +123,12 @@ describe('normalizeAudioCleanupOptions', () => {
       denoise: true,
       denoiseStrength: 250,
     });
-    expect(opts).toMatchObject({ enabled: true, normalize: false, denoise: true, denoiseStrength: 100 });
+    expect(opts).toMatchObject({
+      enabled: true,
+      normalize: false,
+      denoise: true,
+      denoiseStrength: 100,
+    });
   });
 
   it('una medición con valores no finitos se descarta a null', () => {
@@ -147,18 +152,14 @@ describe('buildAudioCleanupFilters', () => {
 
   it('orden: denoise primero, loudnorm después y remuestreo al final', () => {
     const filters = buildAudioCleanupFilters(
-      normalizeAudioCleanupOptions({ enabled: true, denoise: true, denoiseStrength: 50 })
+      normalizeAudioCleanupOptions({ enabled: true, denoise: true, denoiseStrength: 50 }),
     );
-    expect(filters).toEqual([
-      'afftdn=nf=-26',
-      'loudnorm=I=-14:TP=-1.5:LRA=11',
-      'aresample=48000',
-    ]);
+    expect(filters).toEqual(['afftdn=nf=-26', 'loudnorm=I=-14:TP=-1.5:LRA=11', 'aresample=48000']);
   });
 
   it('sin normalizar solo va el denoise', () => {
     const filters = buildAudioCleanupFilters(
-      normalizeAudioCleanupOptions({ enabled: true, denoise: true, normalize: false })
+      normalizeAudioCleanupOptions({ enabled: true, denoise: true, normalize: false }),
     );
     expect(filters).toEqual(['afftdn=nf=-27.2']);
   });

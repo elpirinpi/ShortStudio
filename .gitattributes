@@ -1,0 +1,12 @@
+# Normaliza finales de linea a LF en todo el repo (consistente con Prettier endOfLine=lf)
+* text=auto eol=lf
+
+# Binarios (no convertir)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.mp4 binary
+*.exe binary
+*.zip binary

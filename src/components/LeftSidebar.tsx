@@ -37,8 +37,7 @@ export interface LeftSidebarProps {
 }
 
 export function LeftSidebar(props: LeftSidebarProps) {
-  const { activeTab, onTabChange, onApplySubtitlePreset, onUpdateSetting, onResetColor } =
-    props;
+  const { activeTab, onTabChange, onApplySubtitlePreset, onUpdateSetting, onResetColor } = props;
   const applySubPreset = (preset: SubtitlePresetName) => {
     if (preset === 'hormozi') {
       onApplySubtitlePreset({
@@ -187,11 +186,8 @@ export function LeftSidebar(props: LeftSidebarProps) {
 
         {activeTab === 'subs' && <SubsSections {...props} applySubPreset={applySubPreset} />}
 
-        {activeTab === 'color' && (
-          <ColorSections {...props} applyColorPreset={applyColorPreset} />
-        )}
+        {activeTab === 'color' && <ColorSections {...props} applyColorPreset={applyColorPreset} />}
       </div>
     </aside>
   );
 }
-

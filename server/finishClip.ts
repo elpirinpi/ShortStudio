@@ -85,7 +85,7 @@ export function normalizeKeywordList(raw: unknown): string[] {
 
 /** Normaliza las opciones de «Terminar mi clip» que llegan en la petición. */
 export function normalizeFinishClipOptions(
-  raw: (Partial<FinishClipOptions> & { keywords?: unknown }) | undefined | null
+  raw: (Partial<FinishClipOptions> & { keywords?: unknown }) | undefined | null,
 ): FinishClipOptions {
   const r = raw || {};
 
@@ -166,10 +166,7 @@ function keywordPattern(keyword: string): RegExp {
  * constructor ASS las pinte con el color de resaltado. Respeta los
  * resaltados que ya vinieran marcados en el texto.
  */
-export function highlightKeywordsInCues<T extends KeywordCue>(
-  cues: T[],
-  keywords: string[]
-): T[] {
+export function highlightKeywordsInCues<T extends KeywordCue>(cues: T[], keywords: string[]): T[] {
   if (!keywords.length) return cues;
   const patterns = [...keywords]
     .sort((a, b) => b.length - a.length)
@@ -191,10 +188,7 @@ export function highlightKeywordsInCues<T extends KeywordCue>(
 /** ¿Debe aplicarse el zoom de énfasis con estas opciones? */
 export function finishZoomActive(opts: FinishClipOptions): boolean {
   return (
-    opts.enabled &&
-    opts.zoomEnabled &&
-    opts.zoomIntensity > 101 &&
-    opts.zoomMoments.length > 0
+    opts.enabled && opts.zoomEnabled && opts.zoomIntensity > 101 && opts.zoomMoments.length > 0
   );
 }
 
@@ -228,7 +222,7 @@ export function buildEmphasisZoomFilter(
   width: number,
   height: number,
   inputLabel: string,
-  outputLabel: string
+  outputLabel: string,
 ): string {
   const f = buildZoomFactorExpression(opts);
   return (
@@ -250,7 +244,7 @@ export function buildDuckingFilter(
   opts: FinishClipOptions,
   musicLabel: string,
   voiceKeyLabel: string,
-  outputLabel: string
+  outputLabel: string,
 ): string {
   const amount = clamp(opts.duckingAmount, 0, 100, 60) / 100;
   const threshold = (0.04 - amount * 0.03).toFixed(4); // 0.04 .. 0.01
@@ -274,7 +268,7 @@ export function finishSfxActive(opts: FinishClipOptions): boolean {
  */
 export function buildSfxSourceFilters(
   opts: FinishClipOptions,
-  labelPrefix = 'sfx'
+  labelPrefix = 'sfx',
 ): { filters: string[]; labels: string[] } {
   const filters: string[] = [];
   const labels: string[] = [];
@@ -284,7 +278,7 @@ export function buildSfxSourceFilters(
     const delayMs = Math.max(0, Math.round(time * 1000));
     filters.push(
       `sine=frequency=150:duration=0.12,afade=t=in:st=0:d=0.012,` +
-        `afade=t=out:st=0.05:d=0.07,volume=${fmt(vol)},adelay=${delayMs}:all=1[${label}]`
+        `afade=t=out:st=0.05:d=0.07,volume=${fmt(vol)},adelay=${delayMs}:all=1[${label}]`,
     );
     labels.push(`[${label}]`);
   });

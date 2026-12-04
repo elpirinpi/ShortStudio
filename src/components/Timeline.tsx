@@ -190,7 +190,7 @@ export function Timeline({
 
   const handleTrimPointerDown = (
     e: React.PointerEvent<HTMLButtonElement>,
-    edge: 'start' | 'end'
+    edge: 'start' | 'end',
   ) => {
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -258,8 +258,8 @@ export function Timeline({
           {waveformLoading
             ? '· Analizando onda de audio...'
             : audioPeaks?.length
-            ? '· Onda de audio y ajuste magnético activos'
-            : '(arrastra bordes del clip o bloques de subtítulos)'}
+              ? '· Onda de audio y ajuste magnético activos'
+              : '(arrastra bordes del clip o bloques de subtítulos)'}
         </span>
         <div className="flex items-center gap-2 font-mono-tabular whitespace-nowrap">
           <span>
@@ -300,8 +300,8 @@ export function Timeline({
                     idx === 0
                       ? 'translateX(0%)'
                       : idx === rulerTicks.length - 1
-                      ? 'translateX(-100%)'
-                      : 'translateX(-50%)',
+                        ? 'translateX(-100%)'
+                        : 'translateX(-50%)',
                 }}
               >
                 {tick.label}

@@ -12,13 +12,21 @@ const STEPS = [
  */
 export function WizardSteps({ current }: { current: 1 | 2 | 3 }) {
   return (
-    <nav aria-label="Pasos para crear tus clips" className="flex items-center justify-center gap-2 sm:gap-3">
+    <nav
+      aria-label="Pasos para crear tus clips"
+      className="flex items-center justify-center gap-2 sm:gap-3"
+    >
       {STEPS.map((step, i) => {
         const done = step.n < current;
         const active = step.n === current;
         return (
           <div key={step.n} className="flex items-center gap-2 sm:gap-3">
-            {i > 0 && <span aria-hidden="true" className="hidden sm:block w-10 lg:w-16 h-px bg-white/[0.12]" />}
+            {i > 0 && (
+              <span
+                aria-hidden="true"
+                className="hidden sm:block w-10 lg:w-16 h-px bg-white/[0.12]"
+              />
+            )}
             <span className="flex items-center gap-2">
               <span
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${

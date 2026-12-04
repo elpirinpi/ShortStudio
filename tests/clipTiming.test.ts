@@ -22,7 +22,12 @@ describe('getEffectiveSpeechSegments', () => {
 
   it('con corte activado pero sin segmentos devuelve todo el rango', () => {
     expect(
-      getEffectiveSpeechSegments({ trimStart: 0, trimEnd: 5, silenceCutEnabled: true, speechSegments: [] })
+      getEffectiveSpeechSegments({
+        trimStart: 0,
+        trimEnd: 5,
+        silenceCutEnabled: true,
+        speechSegments: [],
+      }),
     ).toEqual([{ start: 0, end: 5 }]);
   });
 
@@ -67,7 +72,7 @@ describe('getEffectiveSpeechSegments', () => {
         trimEnd: 4,
         silenceCutEnabled: true,
         speechSegments: [{ start: 10, end: 12 }],
-      })
+      }),
     ).toEqual([{ start: 2, end: 4 }]);
   });
 
@@ -123,7 +128,7 @@ describe('duraciones efectivas', () => {
           { start: 0, end: 2 },
           { start: 4, end: 7 },
         ],
-      })
+      }),
     ).toBe(5);
   });
 
@@ -181,7 +186,7 @@ describe('remapSubtitlesToOutputTimeline', () => {
   it('remapea un subtítulo dentro de un segmento', () => {
     const out = remapSubtitlesToOutputTimeline(
       [{ id: 1, start: 4.5, end: 5.5, text: 'hola' }],
-      segs
+      segs,
     );
     expect(out).toEqual([{ id: 1, start: 2.5, end: 3.5, text: 'hola' }]);
   });
@@ -189,16 +194,13 @@ describe('remapSubtitlesToOutputTimeline', () => {
   it('descarta subtítulos que caen enteros en un hueco cortado', () => {
     const out = remapSubtitlesToOutputTimeline(
       [{ id: 2, start: 2.5, end: 3.5, text: 'silencio' }],
-      segs
+      segs,
     );
     expect(out).toEqual([]);
   });
 
   it('un subtítulo a caballo entre segmentos se une por los extremos audibles', () => {
-    const out = remapSubtitlesToOutputTimeline(
-      [{ id: 3, start: 1, end: 5, text: 'largo' }],
-      segs
-    );
+    const out = remapSubtitlesToOutputTimeline([{ id: 3, start: 1, end: 5, text: 'largo' }], segs);
     expect(out).toEqual([{ id: 3, start: 1, end: 3, text: 'largo' }]);
   });
 });

@@ -101,7 +101,7 @@ function selectWindowsReleaseAsset(assets) {
       typeof a.name === 'string' &&
       typeof a.browser_download_url === 'string' &&
       /\.exe$/i.test(a.name) &&
-      isAllowedGitHubDownloadUrl(a.browser_download_url)
+      isAllowedGitHubDownloadUrl(a.browser_download_url),
   );
   if (exeAssets.length === 0) return null;
 
@@ -139,10 +139,7 @@ function isValidWindowsExe(filePath, minBytes = 5 * 1024 * 1024) {
 }
 
 async function checkForUpdates({ manual = false } = {}) {
-  if (
-    updateState.status === 'downloading' ||
-    updateState.status === 'installing'
-  ) {
+  if (updateState.status === 'downloading' || updateState.status === 'installing') {
     return { ...updateState };
   }
 
@@ -153,15 +150,12 @@ async function checkForUpdates({ manual = false } = {}) {
   });
 
   try {
-    const res = await fetch(
-      `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
-      {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'User-Agent': `KellyClipAi-Studio/${CURRENT_VERSION}`,
-        },
-      }
-    );
+    const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': `KellyClipAi-Studio/${CURRENT_VERSION}`,
+      },
+    });
 
     if (res.status === 404) {
       return broadcastUpdateState({
@@ -212,9 +206,7 @@ async function checkForUpdates({ manual = false } = {}) {
     const safeAssetName = path.basename(asset.name);
     const existingPath = path.join(getUpdatesDir(), safeAssetName);
     const expectedMinSize =
-      typeof asset.size === 'number' && asset.size > 1024 * 1024
-        ? asset.size
-        : 15 * 1024 * 1024;
+      typeof asset.size === 'number' && asset.size > 1024 * 1024 ? asset.size : 15 * 1024 * 1024;
     const alreadyDownloaded = isValidWindowsExe(existingPath, expectedMinSize);
     if (!alreadyDownloaded && fs.existsSync(existingPath)) {
       try {
@@ -352,9 +344,7 @@ async function downloadUpdate() {
         status: 'error',
         progress: 0,
         error:
-          err instanceof Error
-            ? err.message
-            : 'Error descargando la actualización desde GitHub.',
+          err instanceof Error ? err.message : 'Error descargando la actualización desde GitHub.',
       });
     } finally {
       activeDownloadPromise = null;
@@ -536,7 +526,7 @@ async function installDownloadedUpdate() {
     const launchRes = await spawnDetachedVisible(
       cmdBin,
       ['/d', '/c', 'apply-portable-update.cmd'],
-      updatesDir
+      updatesDir,
     );
 
     if (launchRes.ok) {
@@ -654,8 +644,7 @@ function buildAppMenu() {
                 defaultId: 0,
               });
               if (res.response === 0) {
-                const dl =
-                  state.status === 'downloaded' ? state : await downloadUpdate();
+                const dl = state.status === 'downloaded' ? state : await downloadUpdate();
                 if (dl.status === 'downloaded') {
                   const installRes = await installDownloadedUpdate();
                   if (!installRes.ok && installRes.error) {
@@ -817,9 +806,12 @@ async function createWindow() {
         void checkForUpdates({ manual: false });
       }, 4000);
       if (checkInterval) clearInterval(checkInterval);
-      checkInterval = setInterval(() => {
-        void checkForUpdates({ manual: false });
-      }, 4 * 60 * 60 * 1000);
+      checkInterval = setInterval(
+        () => {
+          void checkForUpdates({ manual: false });
+        },
+        4 * 60 * 60 * 1000,
+      );
     });
 
     mainWindow.on('closed', () => {
@@ -828,7 +820,7 @@ async function createWindow() {
   } catch (err) {
     dialog.showErrorBox(
       'Error iniciando KellyClipAi Studio',
-      err instanceof Error ? err.message : String(err)
+      err instanceof Error ? err.message : String(err),
     );
     app.quit();
   }

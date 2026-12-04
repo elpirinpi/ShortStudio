@@ -19,6 +19,7 @@ jobs:
           cache: npm
       - run: npm ci --legacy-peer-deps --no-audit --no-fund
       - run: npm run lint
+      - run: npm run format:check
       - run: npm test
       - run: npm run build && npm run build:server && npx --no-install vite build --config admin/vite.config.ts
   build-windows:

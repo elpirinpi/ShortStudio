@@ -1,0 +1,29 @@
+# Configuración de Dependabot: mantiene las dependencias al día de forma automática
+# abriendo Pull Requests semanales (revisadas por el CI antes de fusionar).
+version: 2
+updates:
+  # Dependencias de la app (frontend + servidor + panel admin).
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    open-pull-requests-limit: 5
+    groups:
+      desarrollo:
+        dependency-type: 'development'
+      produccion:
+        dependency-type: 'production'
+
+  # Dependencias del paquete de escritorio (Electron / electron-builder).
+  - package-ecosystem: 'npm'
+    directory: '/electron'
+    schedule:
+      interval: 'weekly'
+    open-pull-requests-limit: 5
+
+  # Acciones de GitHub usadas en los workflows.
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    open-pull-requests-limit: 5

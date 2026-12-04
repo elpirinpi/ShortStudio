@@ -11,7 +11,12 @@
  * (segmentos y marcas) que la usuaria puede revisar, desactivar o deshacer.
  * El archivo original nunca se toca; los filtros se aplican solo al exportar.
  */
-import type { FillerMark, LoudnormMeasuredState, SpeechSegment, TranscriptSegment } from '../types/editor';
+import type {
+  FillerMark,
+  LoudnormMeasuredState,
+  SpeechSegment,
+  TranscriptSegment,
+} from '../types/editor';
 
 export const DEFAULT_FILLER_WORDS_TEXT = 'eh, mmm, em, este, o sea, es decir';
 
@@ -60,7 +65,7 @@ interface TimedWord {
  */
 export function detectFillerMarks(
   transcript: TranscriptSegment[] | null | undefined,
-  fillerText: string
+  fillerText: string,
 ): FillerMark[] {
   const fillers = parseFillerList(fillerText);
   if (!transcript || fillers.length === 0) return [];
@@ -120,7 +125,7 @@ export function detectFillerMarks(
 export function subtractCutsFromSegments(
   segments: SpeechSegment[],
   cuts: Array<{ start: number; end: number }>,
-  minSegSec = 0.12
+  minSegSec = 0.12,
 ): SpeechSegment[] {
   const validCuts = cuts
     .map((c) => ({ start: Number(c.start), end: Number(c.end) }))
@@ -168,7 +173,7 @@ export function buildSpeechSegmentsFromSilences(
   silences: Array<{ start: number; end: number }>,
   rangeStart: number,
   rangeEnd: number,
-  opts: { minSilenceSec?: number; keepSec?: number } = {}
+  opts: { minSilenceSec?: number; keepSec?: number } = {},
 ): SpeechSegment[] {
   const minSilenceSec = opts.minSilenceSec ?? 0.45;
   const keepSec = opts.keepSec ?? 0.09;
@@ -180,7 +185,13 @@ export function buildSpeechSegmentsFromSilences(
       start: Math.max(start, Number(s.start) + keepSec),
       end: Math.min(end, Number(s.end) - keepSec),
     }))
-    .filter((s) => Number.isFinite(s.start) && Number.isFinite(s.end) && s.end - s.start >= minSilenceSec - keepSec * 2 && s.end > s.start)
+    .filter(
+      (s) =>
+        Number.isFinite(s.start) &&
+        Number.isFinite(s.end) &&
+        s.end - s.start >= minSilenceSec - keepSec * 2 &&
+        s.end > s.start,
+    )
     .sort((a, b) => a.start - b.start);
   if (cuts.length === 0) return [{ start, end }];
 
@@ -226,7 +237,7 @@ async function uploadBlobInChunks(blob: Blob, jobId: string): Promise<boolean> {
  */
 export async function analyzeAudioCleanupOnServer(
   source: Blob | string,
-  opts: { thresholdDb?: number; minSilenceSec?: number }
+  opts: { thresholdDb?: number; minSilenceSec?: number },
 ): Promise<ServerCleanupAnalysis | null> {
   try {
     let blob: Blob;

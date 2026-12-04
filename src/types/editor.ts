@@ -39,21 +39,9 @@ export interface AudioProfile {
   sampleRateHz: number;
 }
 
-export type AppView =
-  | 'create'
-  | 'projects'
-  | 'results'
-  | 'editor'
-  | 'scheduler'
-  | 'settings';
+export type AppView = 'create' | 'projects' | 'results' | 'editor' | 'scheduler' | 'settings';
 
-export type SubtitlePresetId =
-  | 'hormozi'
-  | 'mrbeast'
-  | 'capcut'
-  | 'tiktok'
-  | 'glass'
-  | 'minimal';
+export type SubtitlePresetId = 'hormozi' | 'mrbeast' | 'capcut' | 'tiktok' | 'glass' | 'minimal';
 
 export type TargetDuration = 'auto' | '<30s' | '30-60s';
 export type AiEngineMode = 'whisper-local' | 'acoustic-fast';

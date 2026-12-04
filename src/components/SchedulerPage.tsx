@@ -38,12 +38,9 @@ export function SchedulerPage({
   onOpenClipInEditor,
   onNotify,
 }: SchedulerPageProps) {
-  const defaultProject =
-    projects.find((p) => p.id === initialProjectId) || projects[0] || null;
+  const defaultProject = projects.find((p) => p.id === initialProjectId) || projects[0] || null;
   const defaultClip =
-    defaultProject?.clips.find((c) => c.id === initialClipId) ||
-    defaultProject?.clips[0] ||
-    null;
+    defaultProject?.clips.find((c) => c.id === initialClipId) || defaultProject?.clips[0] || null;
 
   const [selectedProjectId, setSelectedProjectId] = useState<string>(defaultProject?.id || '');
   const [selectedClipId, setSelectedClipId] = useState<string>(defaultClip?.id || '');
@@ -53,21 +50,19 @@ export function SchedulerPage({
     d.setMinutes(0, 0, 0);
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-      d.getHours()
+      d.getHours(),
     )}:00`;
   });
   const [caption, setCaption] = useState(defaultClip?.title || '');
   const [hashtags, setHashtags] = useState(
-    defaultClip ? defaultClip.keywords.map((k) => `#${k}`).join(' ') : '#shorts #viral'
+    defaultClip ? defaultClip.keywords.map((k) => `#${k}`).join(' ') : '#shorts #viral',
   );
   const [visibility, setVisibility] = useState<'public' | 'unlisted' | 'private'>('public');
   const [platformFilter, setPlatformFilter] = useState<'all' | SocialPlatform>('all');
 
   const activeProject = projects.find((p) => p.id === selectedProjectId) || projects[0] || null;
   const activeClip =
-    activeProject?.clips.find((c) => c.id === selectedClipId) ||
-    activeProject?.clips[0] ||
-    null;
+    activeProject?.clips.find((c) => c.id === selectedClipId) || activeProject?.clips[0] || null;
 
   const filteredPosts = useMemo(() => {
     return posts.filter((p) => platformFilter === 'all' || p.platform === platformFilter);
@@ -160,7 +155,7 @@ export function SchedulerPage({
           escapeCsv(p.projectTitle),
           escapeCsv(p.caption),
           escapeCsv(p.hashtags),
-        ].join(',')
+        ].join(','),
       ),
     ];
     const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
@@ -189,7 +184,10 @@ export function SchedulerPage({
         ? start
         : endDate.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
       const summary = `[${PLATFORM_LABELS[p.platform]}] ${p.clipTitle}`.replace(/\n/g, ' ');
-      const desc = `${p.caption}\\n${p.hashtags}\\nProyecto: ${p.projectTitle}`.replace(/\n/g, '\\n');
+      const desc = `${p.caption}\\n${p.hashtags}\\nProyecto: ${p.projectTitle}`.replace(
+        /\n/g,
+        '\\n',
+      );
       return [
         'BEGIN:VEVENT',
         `UID:${p.id}@kellyclipai.local`,
@@ -406,9 +404,7 @@ export function SchedulerPage({
 
             {filteredPosts.length === 0 ? (
               <div className="bg-[#12151c] border border-white/[0.06] rounded-2xl p-12 text-center space-y-2">
-                <p className="text-sm font-semibold text-white">
-                  No hay publicaciones en cola
-                </p>
+                <p className="text-sm font-semibold text-white">No hay publicaciones en cola</p>
                 <p className="text-xs text-slate-400">
                   Selecciona un clip a la izquierda para programar tu próximo Short o TikTok.
                 </p>
@@ -436,8 +432,8 @@ export function SchedulerPage({
                               post.status === 'published'
                                 ? 'text-emerald-400'
                                 : post.status === 'ready'
-                                ? 'text-amber-300'
-                                : 'text-slate-300'
+                                  ? 'text-amber-300'
+                                  : 'text-slate-300'
                             }
                           >
                             {STATUS_LABELS[post.status]}
@@ -450,10 +446,7 @@ export function SchedulerPage({
                       <select
                         value={post.status}
                         onChange={(e) =>
-                          onUpdatePostStatus(
-                            post.id,
-                            e.target.value as ScheduledPost['status']
-                          )
+                          onUpdatePostStatus(post.id, e.target.value as ScheduledPost['status'])
                         }
                         className="bg-[#0b0d12] border border-white/[0.06] rounded-xl px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500/70"
                       >

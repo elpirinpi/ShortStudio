@@ -28,10 +28,7 @@ import { logger } from './logger.ts';
 const DEFAULT_TIMEOUT_MS = 120_000;
 const DEFAULT_MAX_OUTPUT_BYTES = 32 * 1024 * 1024;
 const KILL_ESCALATION_MS = 3_000;
-const MAX_CONCURRENT_PROCESSES = Math.max(
-  1,
-  Number(process.env.SHORTSTUDIO_MAX_PROCESSES || 6)
-);
+const MAX_CONCURRENT_PROCESSES = Math.max(1, Number(process.env.SHORTSTUDIO_MAX_PROCESSES || 6));
 
 export interface RunProcessOptions {
   /** Tiempo máximo antes de matar el proceso. Por defecto 120 s. */
@@ -68,7 +65,7 @@ export class ProcessRunError extends MediaProcessError {
       timedOut?: boolean;
       outputExceeded?: boolean;
       cause?: unknown;
-    }
+    },
   ) {
     super(message, details.cause);
     this.exitCode = details.exitCode;
@@ -106,19 +103,19 @@ function releaseSlot(): void {
 function assertSafeInvocation(
   file: string,
   args: readonly string[],
-  options?: { shell?: unknown }
+  options?: { shell?: unknown },
 ): void {
   if (typeof file !== 'string' || file.trim() === '') {
     throw new MediaProcessError('Se intentó ejecutar un binario sin ruta válida.');
   }
   if (!Array.isArray(args) || args.some((a) => typeof a !== 'string')) {
     throw new MediaProcessError(
-      'Los argumentos de un proceso deben ser un array de cadenas (nunca una cadena con el comando completo).'
+      'Los argumentos de un proceso deben ser un array de cadenas (nunca una cadena con el comando completo).',
     );
   }
   if (options && options.shell !== undefined && options.shell !== false) {
     throw new MediaProcessError(
-      'Está prohibido ejecutar procesos con shell: usa siempre binario + array de argumentos.'
+      'Está prohibido ejecutar procesos con shell: usa siempre binario + array de argumentos.',
     );
   }
 }
@@ -148,7 +145,7 @@ function killWithEscalation(child: ChildProcess): void {
 export async function runProcess(
   file: string,
   args: readonly string[],
-  options: RunProcessOptions = {}
+  options: RunProcessOptions = {},
 ): Promise<RunProcessResult> {
   assertSafeInvocation(file, args);
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -158,11 +155,13 @@ export async function runProcess(
   try {
     return await new Promise<RunProcessResult>((resolve, reject) => {
       if (options.signal?.aborted) {
-        reject(new ProcessRunError('Proceso cancelado antes de empezar.', {
-          exitCode: null,
-          stdout: '',
-          stderr: '',
-        }));
+        reject(
+          new ProcessRunError('Proceso cancelado antes de empezar.', {
+            exitCode: null,
+            stdout: '',
+            stderr: '',
+          }),
+        );
         return;
       }
 
@@ -215,7 +214,7 @@ export async function runProcess(
             stdout: Buffer.concat(stdoutChunks).toString('utf8'),
             stderr: Buffer.concat(stderrChunks).toString('utf8'),
             cause: err,
-          })
+          }),
         );
       });
 
@@ -230,8 +229,8 @@ export async function runProcess(
           reject(
             new TimeoutError(
               `${file} superó el tiempo máximo de ${Math.round(timeoutMs / 1000)} s y fue detenido.`,
-              new ProcessRunError('timeout', { exitCode: code, stdout, stderr, timedOut: true })
-            )
+              new ProcessRunError('timeout', { exitCode: code, stdout, stderr, timedOut: true }),
+            ),
           );
           return;
         }
@@ -239,8 +238,8 @@ export async function runProcess(
           reject(
             new ProcessRunError(
               `${file} produjo más salida del límite permitido (${maxOutputBytes} bytes) y fue detenido.`,
-              { exitCode: code, stdout, stderr, outputExceeded: true }
-            )
+              { exitCode: code, stdout, stderr, outputExceeded: true },
+            ),
           );
           return;
         }
@@ -250,7 +249,7 @@ export async function runProcess(
               exitCode: code,
               stdout,
               stderr,
-            })
+            }),
           );
           return;
         }
@@ -258,8 +257,8 @@ export async function runProcess(
           reject(
             new ProcessRunError(
               `${file} terminó con código ${code}${stderr ? `: ${stderr.slice(-500)}` : ''}`,
-              { exitCode: code, stdout, stderr }
-            )
+              { exitCode: code, stdout, stderr },
+            ),
           );
           return;
         }
@@ -291,7 +290,7 @@ export function spawnProcess(
     cwd?: string;
     env?: NodeJS.ProcessEnv;
     stdio?: SpawnOptions['stdio'];
-  } = {}
+  } = {},
 ): ChildProcessWithoutNullStreams {
   assertSafeInvocation(file, args);
   // Los llamantes de este wrapper siempre consumen stdout/stderr en

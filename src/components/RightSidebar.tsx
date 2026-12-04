@@ -205,7 +205,7 @@ export function RightSidebar({
                 onChange={(e) => {
                   const val = Math.max(
                     0,
-                    Math.min(selectedSub.end - 0.2, parseFloat(e.target.value) || 0)
+                    Math.min(selectedSub.end - 0.2, parseFloat(e.target.value) || 0),
                   );
                   onUpdateSub(selectedSub.id, { start: val });
                 }}
@@ -223,7 +223,7 @@ export function RightSidebar({
                 onChange={(e) => {
                   const val = Math.max(
                     selectedSub.start + 0.2,
-                    Math.min(duration, parseFloat(e.target.value) || selectedSub.start + 0.5)
+                    Math.min(duration, parseFloat(e.target.value) || selectedSub.start + 0.5),
                   );
                   onUpdateSub(selectedSub.id, { end: val });
                 }}

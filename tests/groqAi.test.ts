@@ -85,7 +85,8 @@ describe('buildPromptLines', () => {
   });
   it('muestrea repartido por todo el vídeo cuando no cabe (anti-413)', () => {
     const transcript: TranscriptSegment[] = [];
-    for (let i = 0; i < 200; i++) transcript.push(seg(i * 15, `frase número ${i} con bastante texto`));
+    for (let i = 0; i < 200; i++)
+      transcript.push(seg(i * 15, `frase número ${i} con bastante texto`));
     const out = buildPromptLines(transcript, 2_000);
     expect(out.length).toBeLessThanOrEqual(2_200);
     expect(out).toContain('frase número 0');
@@ -96,7 +97,7 @@ describe('buildPromptLines', () => {
 describe('pickGroqChatModel', () => {
   it('elige gpt-oss-120b (Producción) aunque qwen también esté', () => {
     expect(
-      pickGroqChatModel(['whisper-large-v3-turbo', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'])
+      pickGroqChatModel(['whisper-large-v3-turbo', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b']),
     ).toBe('openai/gpt-oss-120b');
   });
 
@@ -116,7 +117,7 @@ describe('validateAiMoments', () => {
     expect(validateAiMoments(null, 600, baseConfig())).toEqual([]);
     expect(validateAiMoments('texto', 600, baseConfig())).toEqual([]);
     expect(
-      validateAiMoments([{ start: 'x', end: 10 }, { start: 50, end: 40 }, null], 600, baseConfig())
+      validateAiMoments([{ start: 'x', end: 10 }, { start: 50, end: 40 }, null], 600, baseConfig()),
     ).toEqual([]);
   });
 
@@ -124,7 +125,7 @@ describe('validateAiMoments', () => {
     const out = validateAiMoments(
       [{ start: 550, end: 900, title: 'Final', reason: 'Cierre', score: 90 }],
       600,
-      baseConfig()
+      baseConfig(),
     );
     expect(out).toHaveLength(1);
     expect(out[0].start).toBe(550);
@@ -134,11 +135,7 @@ describe('validateAiMoments', () => {
   });
 
   it('alarga los momentos demasiado cortos hasta el mínimo del formato', () => {
-    const out = validateAiMoments(
-      [{ start: 100, end: 105, score: 80 }],
-      600,
-      baseConfig()
-    );
+    const out = validateAiMoments([{ start: 100, end: 105, score: 80 }], 600, baseConfig());
     expect(out).toHaveLength(1);
     expect(out[0].end - out[0].start).toBe(20); // mínimo deseado de 30-60s
   });
@@ -163,11 +160,7 @@ describe('validateAiMoments', () => {
       { start: 0, end: 40, score: 99 },
       { start: 320, end: 360, score: 60 },
     ];
-    const out = validateAiMoments(
-      raw,
-      600,
-      baseConfig({ focusStartSec: 300, focusEndSec: 420 })
-    );
+    const out = validateAiMoments(raw, 600, baseConfig({ focusStartSec: 300, focusEndSec: 420 }));
     expect(out).toHaveLength(1);
     expect(out[0].start).toBe(320);
   });
@@ -176,7 +169,7 @@ describe('validateAiMoments', () => {
     const out = validateAiMoments(
       [{ start: 0, end: 40, title: '  Gancho  ', reason: 'Empieza fuerte', score: 140 }],
       600,
-      baseConfig()
+      baseConfig(),
     );
     expect(out[0].title).toBe('Gancho');
     expect(out[0].reason).toBe('Empieza fuerte');

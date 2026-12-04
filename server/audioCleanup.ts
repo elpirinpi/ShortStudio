@@ -136,7 +136,7 @@ export function buildDenoiseFilter(strength: number): string {
 
 /** Normaliza las opciones de limpieza que llegan en el cuerpo de la petición. */
 export function normalizeAudioCleanupOptions(
-  raw: Partial<AudioCleanupOptions> | undefined | null
+  raw: Partial<AudioCleanupOptions> | undefined | null,
 ): AudioCleanupOptions {
   const r = raw || {};
   const measuredRaw = (r as { measured?: Partial<LoudnormMeasured> | null }).measured;
@@ -165,7 +165,7 @@ export function normalizeAudioCleanupOptions(
     denoise: Boolean(r.denoise),
     denoiseStrength: Math.max(
       0,
-      Math.min(100, Number.isFinite(Number(r.denoiseStrength)) ? Number(r.denoiseStrength) : 40)
+      Math.min(100, Number.isFinite(Number(r.denoiseStrength)) ? Number(r.denoiseStrength) : 40),
     ),
     measured,
   };

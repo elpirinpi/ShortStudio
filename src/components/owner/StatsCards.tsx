@@ -52,13 +52,7 @@ export function StatsCards({ stats }: { stats: PanelStats }) {
   );
 }
 
-export function ExpiringBanner({
-  count,
-  onShow,
-}: {
-  count: number;
-  onShow: () => void;
-}) {
+export function ExpiringBanner({ count, onShow }: { count: number; onShow: () => void }) {
   if (count === 0) return null;
   return (
     <div
@@ -66,8 +60,8 @@ export function ExpiringBanner({
       className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3"
     >
       <p className="text-amber-200">
-        ⚠ {count === 1 ? 'Hay 1 licencia que vence' : `Hay ${count} licencias que vencen`}{' '}
-        en los próximos 7 días.
+        ⚠ {count === 1 ? 'Hay 1 licencia que vence' : `Hay ${count} licencias que vencen`} en los
+        próximos 7 días.
       </p>
       <button
         type="button"

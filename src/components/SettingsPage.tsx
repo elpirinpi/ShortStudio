@@ -164,15 +164,13 @@ export function SettingsPage({
           </div>
 
           <p className="text-xs text-slate-400 leading-relaxed">
-            El modelo se descarga una sola vez directamente en la caché de tu navegador y ejecuta
-            la transcripción palabra por palabra localmente sin enviar tus videos ni cobrar créditos.
+            El modelo se descarga una sola vez directamente en la caché de tu navegador y ejecuta la
+            transcripción palabra por palabra localmente sin enviar tus videos ni cobrar créditos.
           </p>
         </section>
 
         <section className="bg-[#12151c] border border-white/[0.06] rounded-2xl p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-white">
-            IA en la nube con Groq (opcional)
-          </h2>
+          <h2 className="text-sm font-semibold text-white">IA en la nube con Groq (opcional)</h2>
 
           <label className="flex items-start gap-3 cursor-pointer">
             <input
@@ -186,8 +184,8 @@ export function SettingsPage({
               <span className="block text-slate-400 mt-1">
                 La transcripción pasa de minutos en tu PC a segundos en la nube, con el modelo
                 Whisper grande completo, y una IA elige los mejores momentos leyendo la
-                transcripción (entiende el tema, no solo busca palabras). Si Groq falla o se
-                queda sin límite, la app usa el motor local de siempre automáticamente.
+                transcripción (entiende el tema, no solo busca palabras). Si Groq falla o se queda
+                sin límite, la app usa el motor local de siempre automáticamente.
               </span>
             </span>
           </label>
@@ -220,8 +218,8 @@ export function SettingsPage({
 
           {!!settings.groqEnabled && !(settings.groqApiKey ?? '').trim() && (
             <p className="text-xs leading-relaxed text-amber-300 bg-amber-400/10 border border-amber-300/20 rounded-xl px-3 py-2">
-              Groq está activado pero no hay clave guardada en este equipo: sin clave, la app
-              usará Whisper local. Pega tu clave arriba y pulsa «Probar conexión».
+              Groq está activado pero no hay clave guardada en este equipo: sin clave, la app usará
+              Whisper local. Pega tu clave arriba y pulsa «Probar conexión».
             </p>
           )}
 
@@ -329,15 +327,17 @@ export function SettingsPage({
             <HardDrive className="w-5 h-5 text-slate-400 mt-0.5" />
             <div className="space-y-1">
               <h2 className="text-sm font-semibold text-white">
-                {isDesktopApp ? 'Almacenamiento en Disco PC + IndexedDB' : 'Almacenamiento Local (IndexedDB)'}
+                {isDesktopApp
+                  ? 'Almacenamiento en Disco PC + IndexedDB'
+                  : 'Almacenamiento Local (IndexedDB)'}
               </h2>
               <p className="text-xs font-mono-tabular text-slate-400">
                 {projectsCount} proyectos guardados
                 {isDesktopApp
                   ? ' · Videos >250 MB guardados directo en disco local'
                   : storage
-                  ? ` · ${storage.usedMB} MB usados de ${storage.quotaMB} MB disponibles`
-                  : ''}
+                    ? ` · ${storage.usedMB} MB usados de ${storage.quotaMB} MB disponibles`
+                    : ''}
               </p>
             </div>
           </div>
@@ -386,8 +386,8 @@ export function SettingsPage({
                     cloudSyncStatus === 'synced'
                       ? 'text-emerald-400'
                       : cloudSyncStatus === 'tables-missing'
-                      ? 'text-amber-300'
-                      : 'text-slate-400'
+                        ? 'text-amber-300'
+                        : 'text-slate-400'
                   }`}
                 >
                   <Cloud className="w-3 h-3" />
@@ -395,17 +395,15 @@ export function SettingsPage({
                     {cloudSyncStatus === 'synced'
                       ? 'Nube sincronizada'
                       : cloudSyncStatus === 'tables-missing'
-                      ? 'Solo almacenamiento local (faltan tablas SQL)'
-                      : cloudSyncStatus === 'syncing'
-                      ? 'Sincronizando...'
-                      : 'Modo local activo'}
+                        ? 'Solo almacenamiento local (faltan tablas SQL)'
+                        : cloudSyncStatus === 'syncing'
+                          ? 'Sincronizando...'
+                          : 'Modo local activo'}
                   </span>
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                {userEmail
-                  ? `Sesión iniciada como ${userEmail}`
-                  : 'Sesión de Supabase activa'}
+                {userEmail ? `Sesión iniciada como ${userEmail}` : 'Sesión de Supabase activa'}
               </p>
               {cloudSyncDetail && cloudSyncStatus === 'tables-missing' && (
                 <p className="text-[11px] text-amber-200/80 max-w-lg leading-relaxed">
@@ -447,12 +445,16 @@ export function SettingsPage({
               {desktopUpdateState ? (
                 <div className="space-y-1">
                   <p className="text-xs text-slate-300">
-                    Versión instalada: <span className="font-mono-tabular font-semibold text-white">v{desktopUpdateState.currentVersion}</span>
+                    Versión instalada:{' '}
+                    <span className="font-mono-tabular font-semibold text-white">
+                      v{desktopUpdateState.currentVersion}
+                    </span>
                     {' · '}
                     {desktopUpdateState.isPortable ? 'Modo Portable (.exe)' : 'Instalador Windows'}
                   </p>
                   <p className="text-[11px] text-slate-400">
-                    {desktopUpdateState.status === 'checking' && 'Buscando nuevos Releases en GitHub...'}
+                    {desktopUpdateState.status === 'checking' &&
+                      'Buscando nuevos Releases en GitHub...'}
                     {desktopUpdateState.status === 'up-to-date' &&
                       `Estás al día con el último Release de ${desktopUpdateState.repo}.`}
                     {desktopUpdateState.status === 'available' &&
@@ -472,7 +474,12 @@ export function SettingsPage({
                 </div>
               ) : (
                 <p className="text-xs text-slate-400">
-                  Versión web <span className="font-mono-tabular text-slate-200">v{import.meta.env.VITE_APP_VERSION || '1.0.0'}</span> · La app de escritorio (.exe) se actualiza automáticamente al publicar nuevos Releases en GitHub.
+                  Versión web{' '}
+                  <span className="font-mono-tabular text-slate-200">
+                    v{import.meta.env.VITE_APP_VERSION || '1.0.0'}
+                  </span>{' '}
+                  · La app de escritorio (.exe) se actualiza automáticamente al publicar nuevos
+                  Releases en GitHub.
                 </p>
               )}
             </div>

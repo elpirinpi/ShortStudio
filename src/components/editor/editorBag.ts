@@ -51,7 +51,7 @@ export interface EditorBag extends EditorPlaybackApi {
     projectId: string,
     clipId: string,
     settings: EditorSettings,
-    subtitles: SubtitleCue[]
+    subtitles: SubtitleCue[],
   ) => void;
   onBackToResults: () => void;
   onNotify: (msg: string) => void;
@@ -169,12 +169,7 @@ export interface EditorBag extends EditorPlaybackApi {
   activeProjectIdRef: RefObject<string | null>;
   currentClipIdRef: RefObject<string | null>;
   onSaveClipEditsRef: RefObject<
-    (
-      projectId: string,
-      clipId: string,
-      settings: EditorSettings,
-      subtitles: SubtitleCue[]
-    ) => void
+    (projectId: string, clipId: string, settings: EditorSettings, subtitles: SubtitleCue[]) => void
   >;
   boundProjectSrcRef: RefObject<string | null>;
   pendingClipSeekRef: RefObject<number | null>;

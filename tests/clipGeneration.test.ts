@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  detectViralClips,
-  extractFocusTerms,
-  type AcousticAnalysis,
-} from '../src/utils/localAi';
+import { detectViralClips, extractFocusTerms, type AcousticAnalysis } from '../src/utils/localAi';
 import { formatMinuteInput, parseMinuteInput } from '../src/components/CreatePage';
 import type { ProjectConfig, TranscriptSegment } from '../src/types/editor';
 
@@ -42,7 +38,7 @@ function generate(overrides: Partial<ProjectConfig> = {}) {
     [],
     uniformAcoustic(),
     Array(100).fill(0.5),
-    baseConfig(overrides)
+    baseConfig(overrides),
   );
 }
 
@@ -55,13 +51,7 @@ describe('detectViralClips · cantidad de shorts', () => {
   it('sin cantidad configurada genera 5, como antes', () => {
     const legacy = baseConfig();
     delete (legacy as Partial<ProjectConfig>).clipCount;
-    const clips = detectViralClips(
-      DURATION,
-      [],
-      uniformAcoustic(),
-      Array(100).fill(0.5),
-      legacy
-    );
+    const clips = detectViralClips(DURATION, [], uniformAcoustic(), Array(100).fill(0.5), legacy);
     expect(clips).toHaveLength(5);
   });
 
@@ -125,7 +115,7 @@ describe('detectViralClips · momentos pedidos por el usuario', () => {
       transcriptWithFight(),
       uniformAcoustic(),
       Array(100).fill(0.5),
-      baseConfig({ clipCount: 2, focusKeywords: 'las peleas del campeón' })
+      baseConfig({ clipCount: 2, focusKeywords: 'las peleas del campeón' }),
     );
     expect(clips).toHaveLength(2);
     for (const clip of clips) {
@@ -142,10 +132,7 @@ describe('detectViralClips · momentos pedidos por el usuario', () => {
   });
 
   it('extrae las palabras significativas y quita las vacías', () => {
-    expect(extractFocusTerms('quiero solo las peleas y los goles')).toEqual([
-      'peleas',
-      'goles',
-    ]);
+    expect(extractFocusTerms('quiero solo las peleas y los goles')).toEqual(['peleas', 'goles']);
     expect(extractFocusTerms('')).toEqual([]);
   });
 });

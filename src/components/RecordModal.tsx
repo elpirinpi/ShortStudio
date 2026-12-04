@@ -114,7 +114,7 @@ export function RecordModal({ open, onClose, onSaveRecording }: RecordModalProps
           const file = new File(
             [blob],
             `Grabacion_${mode === 'screen' ? 'Pantalla' : 'Camara'}_${Date.now()}.${ext}`,
-            { type: blobType }
+            { type: blobType },
           );
           onSaveRecording(file);
           onClose();
@@ -143,7 +143,7 @@ export function RecordModal({ open, onClose, onSaveRecording }: RecordModalProps
       setError(
         err instanceof Error
           ? err.message
-          : 'No se pudo acceder a la cámara, pantalla o micrófono.'
+          : 'No se pudo acceder a la cámara, pantalla o micrófono.',
       );
     }
   };
@@ -188,9 +188,7 @@ export function RecordModal({ open, onClose, onSaveRecording }: RecordModalProps
             disabled={recording}
             onClick={() => setMode('camera')}
             className={`inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-              mode === 'camera'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-400 hover:text-slate-100'
+              mode === 'camera' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <Video className="w-3.5 h-3.5" />
@@ -201,9 +199,7 @@ export function RecordModal({ open, onClose, onSaveRecording }: RecordModalProps
             disabled={recording}
             onClick={() => setMode('screen')}
             className={`inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-              mode === 'screen'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-400 hover:text-slate-100'
+              mode === 'screen' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-100'
             }`}
           >
             <MonitorUp className="w-3.5 h-3.5" />
@@ -212,12 +208,7 @@ export function RecordModal({ open, onClose, onSaveRecording }: RecordModalProps
         </div>
 
         <div className="aspect-video w-full bg-[#0b0d12] border border-white/[0.06] rounded-xl overflow-hidden flex items-center justify-center relative">
-          <video
-            ref={previewRef}
-            muted
-            playsInline
-            className="w-full h-full object-contain"
-          />
+          <video ref={previewRef} muted playsInline className="w-full h-full object-contain" />
           {!recording && (
             <span className="absolute text-xs text-slate-500 pointer-events-none">
               Vista previa en vivo al iniciar grabación
