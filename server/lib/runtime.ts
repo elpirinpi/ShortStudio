@@ -555,12 +555,19 @@ export async function ensureFfmpeg(opts?: EnsureRuntimeOptions): Promise<string>
 
 /** Comprueba que un deno.exe realmente arranca (no basta con que exista). */
 async function verifyDenoRuns(denoExe: string): Promise<boolean> {
-  try {
-    await runProcess(denoExe, ['--version'], { timeoutMs: 15000 });
-    return true;
-  } catch {
-    return false;
+  // Windows Defender puede tardar en "soltar" un .exe recién descargado; se
+  // reintenta una vez antes de darlo por roto.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await runProcess(denoExe, ['--version'], { timeoutMs: 30000 });
+      return true;
+    } catch {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 1200));
+      }
+    }
   }
+  return false;
 }
 
 export async function ensureDenoOnWindows(): Promise<string | null> {
@@ -571,6 +578,10 @@ export async function ensureDenoOnWindows(): Promise<string | null> {
   const candidates = [
     path.join(binDir, 'deno.exe'),
     path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'ShortStudioConnector', 'deno.exe'),
+    // Instalaciones de Deno del usuario (instalador oficial o winget), para no
+    // re-descargar si ya lo tiene: el runtime Deno es clave para YouTube.
+    path.join(process.env.USERPROFILE || os.homedir(), '.deno', 'bin', 'deno.exe'),
+    path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'deno', 'bin', 'deno.exe'),
   ];
   for (const c of candidates) {
     if (fs.existsSync(c)) {
@@ -596,23 +607,34 @@ export async function ensureDenoOnWindows(): Promise<string | null> {
     return null;
   }
 
-  // Descargar y descomprimir; si el resultado no arranca, un segundo
-  // intento limpio antes de darlo por perdido (mismo patrón que FFmpeg).
+  // Descargar y descomprimir; si el resultado no arranca, reintentos limpios
+  // antes de darlo por perdido. En Windows 10 las dos causas típicas son una
+  // descarga lenta (timeout) o Defender escaneando el .exe recién bajado; por
+  // eso usamos timeouts amplios y comprobamos el tamaño.
   const targetDeno = path.join(binDir, 'deno.exe');
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     fs.mkdirSync(binDir, { recursive: true });
     const tmpZip = path.join(os.tmpdir(), `ss_deno_${Date.now()}.zip`);
     try {
       const resp = await fetch(DENO_WIN_ZIP_URL, {
         redirect: 'follow',
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(180000),
       });
       if (!resp.ok || !resp.body) {
         continue;
       }
       await fs.promises.writeFile(tmpZip, Buffer.from(await resp.arrayBuffer()));
+      const zipStat = await fs.promises.stat(tmpZip).catch(() => null);
+      // El .zip de Deno ronda los 40 MB; si bajó truncado, no perder tiempo.
+      if (!zipStat || zipStat.size < 5_000_000) {
+        continue;
+      }
       const extractedDenoZip = await extractZipWindows(tmpZip, binDir);
       if (!extractedDenoZip || !fs.existsSync(targetDeno)) {
+        continue;
+      }
+      const denoStat = await fs.promises.stat(targetDeno).catch(() => null);
+      if (!denoStat || denoStat.size < 1_000_000) {
         continue;
       }
       if (await verifyDenoRuns(targetDeno)) {
@@ -626,7 +648,7 @@ export async function ensureDenoOnWindows(): Promise<string | null> {
         // ignore: el siguiente intento parte de cero
       }
     } catch {
-      // optional: se reintenta una vez y luego se da por perdido
+      // optional: se reintenta y luego se da por perdido
     } finally {
       fs.promises.rm(tmpZip, { force: true }).catch(() => {});
     }
