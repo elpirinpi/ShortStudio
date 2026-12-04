@@ -13,6 +13,7 @@ import { SettingsPage } from './components/SettingsPage';
 import { TopNav } from './components/TopNav';
 import { UpdateBanner } from './components/UpdateBanner';
 import { YouTubeImportModal } from './components/YouTubeImportModal';
+import { LeftRail } from './components/LeftRail';
 import { generateConnectorToken, probeWindowsConnector } from './utils/windowsConnector';
 import { groqConfigFromSettings } from './utils/groqConfig';
 
@@ -252,239 +253,246 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#0b0d12] text-slate-100">
-      <UpdateBanner
-        updateState={desktopUpdateState}
-        onDownload={handleDownloadUpdate}
-        onInstall={handleInstallUpdate}
-        onOpenFolder={handleOpenInstallerFolder}
-        onOpenRelease={handleOpenReleasePage}
-      />
-      <TopNav
+    <div className="h-screen w-screen overflow-hidden flex bg-[#0b0d12] text-slate-100">
+      <LeftRail
         activeView={activeView}
         onNavigate={setActiveView}
         projectsCount={projects.length}
-        hasActiveProject={Boolean(activeProject)}
         scheduledCount={scheduledPosts.length}
-        onNewProject={() => setActiveView('create')}
-        onExportFromHeader={() => editorRef.current?.triggerExport()}
-        isExporting={editorExportState.isExporting}
-        canExport={editorExportState.canExport}
-        userEmail={authSession.user.email ?? null}
-        onSignOut={handleSignOut}
+        hasActiveProject={Boolean(activeProject)}
       />
-
-      {activeView === 'create' && (
-        <CreatePage
-          stagedMedia={stagedMedia}
-          config={projectConfig}
-          appSettings={appSettings}
-          analyzing={analyzing}
-          analysisProgress={analysisProgress}
-          analysisStep={analysisStep}
-          errorMsg={createError}
-          connectorStatus={connectorStatus}
-          urlStatusText={urlStatusText}
-          urlProgressPercent={urlProgressPercent}
-          onSelectFile={handleSelectFile}
-          onOpenRecorder={() => setRecordModalOpen(true)}
-          onImportUrl={handleImportUrl}
-          onCancelImportUrl={handleCancelImportUrl}
-          onDownloadConnectorLauncher={handleDownloadLauncher}
-          onSaveStagedToPc={handleSaveStagedToPc}
-          onUpdateConfig={handleUpdateConfig}
-          onChangeAiEngine={handleChangeAiEngine}
-          onAnalyze={handleAnalyze}
-          onStartManualClips={handleStartManualClips}
-          onRunDemoProject={handleRunDemoProject}
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
+        <UpdateBanner
+          updateState={desktopUpdateState}
+          onDownload={handleDownloadUpdate}
+          onInstall={handleInstallUpdate}
+          onOpenFolder={handleOpenInstallerFolder}
+          onOpenRelease={handleOpenReleasePage}
         />
-      )}
-
-      {activeView === 'projects' && (
-        <ProjectsPage
-          projects={projects}
-          onOpenResults={handleOpenResults}
-          onOpenEditor={handleOpenEditor}
-          onRenameProject={handleRenameProject}
-          onDuplicateProject={handleDuplicateProject}
-          onDeleteProject={handleDeleteProject}
+        <TopNav
+          activeView={activeView}
           onNewProject={() => setActiveView('create')}
-        />
-      )}
-
-      {activeView === 'results' && (
-        <ResultsPage
-          project={activeProject}
-          mediaUrl={activeMediaUrl}
-          retranscribing={retranscribing}
-          retranscribeStatus={retranscribeStatus}
-          compactingClipId={compactingClipId}
-          onRetranscribeProject={handleRetranscribeProject}
-          onOpenManualClipModal={handleOpenManualClipModal}
-          onOpenBatchExport={handleOpenBatchExport}
-          onToggleClipSilenceCut={handleToggleClipSilenceCut}
-          onRelinkMedia={handleRelinkProjectMedia}
-          onRenameClip={handleRenameClip}
-          onDeleteClip={handleDeleteClip}
-          onEditClipInStudio={handleOpenEditor}
-          onScheduleClip={handleScheduleClip}
-          onBackToProjects={() => setActiveView('projects')}
-          onNewProject={() => setActiveView('create')}
-        />
-      )}
-
-      {activeView === 'editor' && (
-        <ClipEditorWorkspace
-          ref={editorRef}
-          activeProject={activeProject}
-          activeClipId={activeClipId}
-          mediaUrl={activeMediaUrl}
-          whisperModel={appSettings.whisperModel}
-          groq={groqConfigFromSettings(appSettings)}
-          onSelectClip={(cid) => setActiveClipId(cid)}
-          onOpenManualClipModal={handleOpenManualClipModal}
-          onRelinkMedia={handleRelinkProjectMedia}
-          onSaveClipEdits={handleSaveClipEdits}
-          onBackToResults={() => setActiveView(activeProject ? 'results' : 'projects')}
-          onNotify={notify}
-          onExportStateChange={setEditorExportState}
-        />
-      )}
-
-      {activeView === 'scheduler' && (
-        <SchedulerPage
-          key={`${schedulerTarget?.projectId || 'none'}-${schedulerTarget?.clipId || 'none'}`}
-          projects={projects}
-          posts={scheduledPosts}
-          initialProjectId={schedulerTarget?.projectId || activeProjectId}
-          initialClipId={schedulerTarget?.clipId || activeClipId}
-          onCreatePost={handleCreatePost}
-          onUpdatePostStatus={handleUpdatePostStatus}
-          onDeletePost={handleDeletePost}
-          onOpenClipInEditor={handleOpenEditor}
-          onNotify={notify}
-        />
-      )}
-
-      {activeView === 'settings' && (
-        <SettingsPage
-          settings={appSettings}
-          projectsCount={projects.length}
+          onExportFromHeader={() => editorRef.current?.triggerExport()}
+          isExporting={editorExportState.isExporting}
+          canExport={editorExportState.canExport}
           userEmail={authSession.user.email ?? null}
-          cloudSyncStatus={cloudSyncStatus}
-          cloudSyncDetail={cloudSyncDetail}
           onSignOut={handleSignOut}
-          desktopUpdateState={desktopUpdateState}
-          onCheckForUpdates={handleCheckForUpdates}
-          onDownloadUpdate={handleDownloadUpdate}
-          onInstallUpdate={handleInstallUpdate}
-          onOpenUpdateFolder={handleOpenInstallerFolder}
-          onOpenReleasePage={handleOpenReleasePage}
-          onUpdateSettings={handleUpdateAppSettings}
-          onClearAllData={handleClearAllData}
         />
-      )}
 
-      <RecordModal
-        open={recordModalOpen}
-        onClose={() => setRecordModalOpen(false)}
-        onSaveRecording={(file) => {
-          handleSelectFile(file);
-          setActiveView('create');
-        }}
-      />
-
-      <ManualClipModal
-        open={Boolean(manualClipProjectId)}
-        project={projects.find((p) => p.id === manualClipProjectId) || null}
-        mediaUrl={manualClipProjectId === activeProjectId ? activeMediaUrl : null}
-        creating={manualCreating}
-        progressPercent={manualProgressPct}
-        progressLabel={manualProgressLabel}
-        errorMsg={manualModalError}
-        onClose={() => {
-          if (!manualCreating) {
-            setManualClipProjectId(null);
-            setManualModalError('');
-          }
-        }}
-        onCreateClip={handleCreateManualClip}
-      />
-
-      {(() => {
-        const batchProj = projects.find((p) => p.id === batchExportProjectId) || null;
-        return (
-          <BatchExportModal
-            open={Boolean(batchExportProjectId && batchProj)}
-            projectTitle={batchProj?.title || ''}
-            clips={batchProj?.clips || []}
-            isDesktop={isDesktopApp}
-            isDemo={Boolean(batchProj?.isDemo)}
-            hasMedia={Boolean(
-              batchProj &&
-              (batchProj.mediaBlobId || (batchProj.id === activeProjectId && activeMediaUrl)),
-            )}
-            exporting={batchExporting}
-            progress={batchProgress}
-            summary={batchSummary}
-            onClose={() => {
-              if (!batchExporting) {
-                setBatchExportProjectId(null);
-                setBatchProgress(null);
-                setBatchSummary(null);
-              }
-            }}
-            onStartBatch={handleStartBatchExport}
-            onCancelBatch={handleCancelBatchExport}
+        {activeView === 'create' && (
+          <CreatePage
+            stagedMedia={stagedMedia}
+            config={projectConfig}
+            appSettings={appSettings}
+            analyzing={analyzing}
+            analysisProgress={analysisProgress}
+            analysisStep={analysisStep}
+            errorMsg={createError}
+            connectorStatus={connectorStatus}
+            urlStatusText={urlStatusText}
+            urlProgressPercent={urlProgressPercent}
+            onSelectFile={handleSelectFile}
+            onOpenRecorder={() => setRecordModalOpen(true)}
+            onImportUrl={handleImportUrl}
+            onCancelImportUrl={handleCancelImportUrl}
+            onDownloadConnectorLauncher={handleDownloadLauncher}
+            onSaveStagedToPc={handleSaveStagedToPc}
+            onUpdateConfig={handleUpdateConfig}
+            onChangeAiEngine={handleChangeAiEngine}
+            onAnalyze={handleAnalyze}
+            onStartManualClips={handleStartManualClips}
+            onRunDemoProject={handleRunDemoProject}
           />
-        );
-      })()}
+        )}
 
-      <YouTubeImportModal
-        info={ytBlockedInfo}
-        connectorToken={connectorToken}
-        connectorStatus={connectorStatus}
-        downloading={connectorDownloading}
-        progressPercent={connectorProgressPercent}
-        progressLabel={connectorProgressLabel}
-        errorMsg={connectorModalError}
-        onClose={() => {
-          setYtBlockedInfo(null);
-          setConnectorModalError('');
-        }}
-        onConnectorStatusChange={setConnectorStatus}
-        onDownloadLauncher={handleDownloadLauncher}
-        onDownloadViaConnector={handleDownloadBlockedWithConnector}
-        onPickLocalFile={() => quickFileInputRef.current?.click()}
-      />
+        {activeView === 'projects' && (
+          <ProjectsPage
+            projects={projects}
+            onOpenResults={handleOpenResults}
+            onOpenEditor={handleOpenEditor}
+            onRenameProject={handleRenameProject}
+            onDuplicateProject={handleDuplicateProject}
+            onDeleteProject={handleDeleteProject}
+            onNewProject={() => setActiveView('create')}
+          />
+        )}
 
-      <input
-        ref={quickFileInputRef}
-        type="file"
-        accept="video/*"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) handleSelectFile(file);
-          e.target.value = '';
-        }}
-      />
+        {activeView === 'results' && (
+          <ResultsPage
+            project={activeProject}
+            mediaUrl={activeMediaUrl}
+            retranscribing={retranscribing}
+            retranscribeStatus={retranscribeStatus}
+            compactingClipId={compactingClipId}
+            onRetranscribeProject={handleRetranscribeProject}
+            onOpenManualClipModal={handleOpenManualClipModal}
+            onOpenBatchExport={handleOpenBatchExport}
+            onToggleClipSilenceCut={handleToggleClipSilenceCut}
+            onRelinkMedia={handleRelinkProjectMedia}
+            onRenameClip={handleRenameClip}
+            onDeleteClip={handleDeleteClip}
+            onEditClipInStudio={handleOpenEditor}
+            onScheduleClip={handleScheduleClip}
+            onBackToProjects={() => setActiveView('projects')}
+            onNewProject={() => setActiveView('create')}
+          />
+        )}
 
-      <footer className="h-7 shrink-0 bg-[#0b0d12] border-t border-white/[0.06] px-6 flex items-center justify-between text-[11px] text-slate-500">
-        <span>
-          KellyClipAi Studio · Desarrollado por{' '}
-          <span className="text-slate-300 font-medium">Kelly Benjamin De La Cruz</span>
-        </span>
-        <span className="hidden sm:inline">
-          {authSession.user.email ? `Cuenta: ${authSession.user.email}` : 'Sesión Supabase activa'}
-        </span>
-      </footer>
+        {activeView === 'editor' && (
+          <ClipEditorWorkspace
+            ref={editorRef}
+            activeProject={activeProject}
+            activeClipId={activeClipId}
+            mediaUrl={activeMediaUrl}
+            whisperModel={appSettings.whisperModel}
+            groq={groqConfigFromSettings(appSettings)}
+            onSelectClip={(cid) => setActiveClipId(cid)}
+            onOpenManualClipModal={handleOpenManualClipModal}
+            onRelinkMedia={handleRelinkProjectMedia}
+            onSaveClipEdits={handleSaveClipEdits}
+            onBackToResults={() => setActiveView(activeProject ? 'results' : 'projects')}
+            onNotify={notify}
+            onExportStateChange={setEditorExportState}
+          />
+        )}
 
-      {toastMsg && (
-        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-[#161b24] border border-blue-500/30 text-slate-100 px-4 py-2 rounded-xl text-xs font-medium shadow-2xl z-50 pointer-events-none">
-          {toastMsg}
-        </div>
-      )}
+        {activeView === 'scheduler' && (
+          <SchedulerPage
+            key={`${schedulerTarget?.projectId || 'none'}-${schedulerTarget?.clipId || 'none'}`}
+            projects={projects}
+            posts={scheduledPosts}
+            initialProjectId={schedulerTarget?.projectId || activeProjectId}
+            initialClipId={schedulerTarget?.clipId || activeClipId}
+            onCreatePost={handleCreatePost}
+            onUpdatePostStatus={handleUpdatePostStatus}
+            onDeletePost={handleDeletePost}
+            onOpenClipInEditor={handleOpenEditor}
+            onNotify={notify}
+          />
+        )}
+
+        {activeView === 'settings' && (
+          <SettingsPage
+            settings={appSettings}
+            projectsCount={projects.length}
+            userEmail={authSession.user.email ?? null}
+            cloudSyncStatus={cloudSyncStatus}
+            cloudSyncDetail={cloudSyncDetail}
+            onSignOut={handleSignOut}
+            desktopUpdateState={desktopUpdateState}
+            onCheckForUpdates={handleCheckForUpdates}
+            onDownloadUpdate={handleDownloadUpdate}
+            onInstallUpdate={handleInstallUpdate}
+            onOpenUpdateFolder={handleOpenInstallerFolder}
+            onOpenReleasePage={handleOpenReleasePage}
+            onUpdateSettings={handleUpdateAppSettings}
+            onClearAllData={handleClearAllData}
+          />
+        )}
+
+        <RecordModal
+          open={recordModalOpen}
+          onClose={() => setRecordModalOpen(false)}
+          onSaveRecording={(file) => {
+            handleSelectFile(file);
+            setActiveView('create');
+          }}
+        />
+
+        <ManualClipModal
+          open={Boolean(manualClipProjectId)}
+          project={projects.find((p) => p.id === manualClipProjectId) || null}
+          mediaUrl={manualClipProjectId === activeProjectId ? activeMediaUrl : null}
+          creating={manualCreating}
+          progressPercent={manualProgressPct}
+          progressLabel={manualProgressLabel}
+          errorMsg={manualModalError}
+          onClose={() => {
+            if (!manualCreating) {
+              setManualClipProjectId(null);
+              setManualModalError('');
+            }
+          }}
+          onCreateClip={handleCreateManualClip}
+        />
+
+        {(() => {
+          const batchProj = projects.find((p) => p.id === batchExportProjectId) || null;
+          return (
+            <BatchExportModal
+              open={Boolean(batchExportProjectId && batchProj)}
+              projectTitle={batchProj?.title || ''}
+              clips={batchProj?.clips || []}
+              isDesktop={isDesktopApp}
+              isDemo={Boolean(batchProj?.isDemo)}
+              hasMedia={Boolean(
+                batchProj &&
+                (batchProj.mediaBlobId || (batchProj.id === activeProjectId && activeMediaUrl)),
+              )}
+              exporting={batchExporting}
+              progress={batchProgress}
+              summary={batchSummary}
+              onClose={() => {
+                if (!batchExporting) {
+                  setBatchExportProjectId(null);
+                  setBatchProgress(null);
+                  setBatchSummary(null);
+                }
+              }}
+              onStartBatch={handleStartBatchExport}
+              onCancelBatch={handleCancelBatchExport}
+            />
+          );
+        })()}
+
+        <YouTubeImportModal
+          info={ytBlockedInfo}
+          connectorToken={connectorToken}
+          connectorStatus={connectorStatus}
+          downloading={connectorDownloading}
+          progressPercent={connectorProgressPercent}
+          progressLabel={connectorProgressLabel}
+          errorMsg={connectorModalError}
+          onClose={() => {
+            setYtBlockedInfo(null);
+            setConnectorModalError('');
+          }}
+          onConnectorStatusChange={setConnectorStatus}
+          onDownloadLauncher={handleDownloadLauncher}
+          onDownloadViaConnector={handleDownloadBlockedWithConnector}
+          onPickLocalFile={() => quickFileInputRef.current?.click()}
+        />
+
+        <input
+          ref={quickFileInputRef}
+          type="file"
+          accept="video/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleSelectFile(file);
+            e.target.value = '';
+          }}
+        />
+
+        <footer className="h-7 shrink-0 bg-[#0b0d12] border-t border-white/[0.06] px-6 flex items-center justify-between text-[11px] text-slate-500">
+          <span>
+            KellyClipAi Studio · Desarrollado por{' '}
+            <span className="text-slate-300 font-medium">Kelly Benjamin De La Cruz</span>
+          </span>
+          <span className="hidden sm:inline">
+            {authSession.user.email
+              ? `Cuenta: ${authSession.user.email}`
+              : 'Sesión Supabase activa'}
+          </span>
+        </footer>
+
+        {toastMsg && (
+          <div className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-[#161b24] border border-blue-500/30 text-slate-100 px-4 py-2 rounded-xl text-xs font-medium shadow-2xl z-50 pointer-events-none">
+            {toastMsg}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
