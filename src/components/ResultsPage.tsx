@@ -216,12 +216,6 @@ export function ResultsPage({
     <main className="flex-1 overflow-y-auto bg-[#0b0d12] p-6 sm:p-8">
       <div className="max-w-6xl mx-auto space-y-7">
         <WizardSteps current={3} />
-        <div className="text-center space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight text-white">¡Tus clips están listos!</h1>
-          <p className="text-sm text-slate-400">
-            {project.clips.length} clips creados de «{project.title}»
-          </p>
-        </div>
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.06] pb-5">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs text-slate-400">
@@ -396,6 +390,45 @@ export function ResultsPage({
               <FolderOpen className="w-3.5 h-3.5" />
               <span>Re-vincular video desde PC</span>
             </button>
+          </section>
+        )}
+
+        {project.clips.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-200">Vista rápida</h2>
+              <span className="text-[11px] text-slate-500">
+                {project.clips.length} clips · 9:16
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {project.clips.map((clip, idx) => (
+                <button
+                  key={`quick-${clip.id}`}
+                  type="button"
+                  onClick={() => onEditClipInStudio(project.id, clip.id)}
+                  className="group text-left rounded-2xl border border-white/[0.06] bg-[#12151c] hover:border-blue-500/40 transition-colors overflow-hidden cursor-pointer"
+                >
+                  <div className="relative aspect-[9/16] bg-gradient-to-b from-[#1b2230] to-[#0d1017] flex items-center justify-center">
+                    <span className="absolute top-2 left-2 text-[10px] font-bold text-blue-100 bg-blue-500/55 border border-blue-400/50 px-1.5 py-0.5 rounded">
+                      {idx + 1}
+                    </span>
+                    <span className="absolute top-2 right-2 text-[10px] font-mono-tabular text-white bg-black/55 px-1.5 py-0.5 rounded">
+                      {getEffectiveOutputDuration(clip.editorSettings).toFixed(1)}s
+                    </span>
+                    <span className="w-10 h-10 rounded-full bg-blue-600/90 grid place-items-center shadow-[0_8px_24px_rgba(37,99,235,0.45)] group-hover:bg-blue-500 transition-colors">
+                      <Play className="w-4 h-4 text-white ml-0.5" />
+                    </span>
+                  </div>
+                  <div className="p-3 space-y-1">
+                    <p className="text-xs font-semibold text-slate-100 truncate">{clip.title}</p>
+                    <p className="text-[10px] font-mono-tabular text-slate-500">
+                      {clip.editorSettings.ratio} · 1080×1920 · {clip.score}/100
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
           </section>
         )}
 
