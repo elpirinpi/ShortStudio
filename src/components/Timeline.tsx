@@ -252,7 +252,7 @@ export function Timeline({
 
   return (
     <footer className="h-[176px] shrink-0 bg-[#12151c] border-t border-white/[0.06] flex flex-col">
-      <div className="h-8 px-4 border-b border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
+      <div className="h-8 px-4 border-b border-white/[0.06] bg-[#0e1118] flex items-center justify-between text-xs text-slate-400">
         <span className="truncate pr-3">
           Línea de tiempo{' '}
           {waveformLoading
@@ -391,7 +391,7 @@ export function Timeline({
             className="absolute top-4 bottom-0 w-0.5 bg-rose-500 z-30 pointer-events-none"
             style={{ left: `${playheadPct}%` }}
           >
-            <div className="w-2.5 h-2.5 bg-rose-500 rotate-45 -translate-x-1 -translate-y-1" />
+            <div className="w-3 h-3 bg-rose-500 rotate-45 -translate-x-1.5 -translate-y-1.5 shadow-[0_0_8px_rgba(244,63,94,0.6)]" />
           </div>
         </div>
       </div>
