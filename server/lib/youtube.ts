@@ -173,6 +173,7 @@ export async function runYtDlpDownload(
   extraArgs: string[] = [],
   onProgress?: (percent: number, label: string) => void,
   control?: YtDlpControl,
+  opts: { disableDeno?: boolean } = {},
 ): Promise<YtDlpResult | YtDlpError> {
   if (control?.signal?.aborted) {
     return { ok: false, reason: 'Descarga cancelada por el usuario.' };
@@ -214,11 +215,18 @@ export async function runYtDlpDownload(
       ...extraArgs,
     ];
 
-    if (IS_WINDOWS) {
+    let usedDeno = false;
+    if (IS_WINDOWS && !opts.disableDeno) {
       onProgress?.(5, 'Verificando runtime Deno (opcional)...');
-      const denoExe = await ensureDenoOnWindows();
+      let denoExe: string | null = null;
+      try {
+        denoExe = await ensureDenoOnWindows();
+      } catch {
+        denoExe = null;
+      }
       if (denoExe) {
         args.push('--js-runtimes', `deno:${denoExe}`, '--remote-components', 'ejs:github');
+        usedDeno = true;
       }
     } else if (!('electron' in process.versions)) {
       args.push('--js-runtimes', `node:${process.execPath}`);
@@ -412,6 +420,15 @@ export async function runYtDlpDownload(
     });
 
     if (exitCode !== 0 && !stdout.trim()) {
+      if (usedDeno) {
+        // Fallback: reintenta SIN Deno. En Windows 10 el runtime Deno (o el
+        // componente EJS remoto) puede fallar; eso no debe impedir la descarga.
+        await cleanup();
+        onProgress?.(8, 'Reintentando sin Deno (compatibilidad con Windows)...');
+        return runYtDlpDownload(targetUrl, extraArgs, onProgress, control, {
+          disableDeno: true,
+        });
+      }
       const cleanReason =
         stderr
           .split(/\r?\n/)

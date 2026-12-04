@@ -46,10 +46,12 @@ function ClipPreviewPlayer({
   clip,
   mediaUrl,
   isDemo,
+  fill = false,
 }: {
   clip: GeneratedClip;
   mediaUrl: string | null;
   isDemo: boolean;
+  fill?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -77,7 +79,9 @@ function ClipPreviewPlayer({
 
   if (isDemo || !mediaUrl) {
     return (
-      <div className="aspect-[9/16] w-full max-w-[172px] bg-[#0b0d12] border border-white/[0.06] rounded-xl p-3.5 flex flex-col justify-between shrink-0">
+      <div
+        className={`aspect-[9/16] ${fill ? 'w-full' : 'w-full max-w-[172px]'} bg-[#0b0d12] border border-white/[0.06] rounded-xl p-3.5 flex flex-col justify-between shrink-0`}
+      >
         <span className="text-[10px] font-mono-tabular text-slate-400">
           {formatTime(clip.start)} – {formatTime(clip.end)}
         </span>
@@ -94,7 +98,9 @@ function ClipPreviewPlayer({
   }
 
   return (
-    <div className="aspect-[9/16] w-full max-w-[172px] bg-black border border-white/[0.06] rounded-xl overflow-hidden relative shrink-0 group">
+    <div
+      className={`aspect-[9/16] ${fill ? 'w-full' : 'w-full max-w-[172px]'} bg-black border border-white/[0.06] rounded-xl overflow-hidden relative shrink-0 group`}
+    >
       <video
         ref={videoRef}
         src={mediaUrl}
@@ -403,30 +409,35 @@ export function ResultsPage({
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {project.clips.map((clip, idx) => (
-                <button
+                <div
                   key={`quick-${clip.id}`}
-                  type="button"
-                  onClick={() => onEditClipInStudio(project.id, clip.id)}
-                  className="group text-left rounded-2xl border border-white/[0.06] bg-[#12151c] hover:border-blue-500/40 transition-colors overflow-hidden cursor-pointer"
+                  className="rounded-2xl border border-white/[0.06] bg-[#12151c] hover:border-blue-500/40 transition-colors overflow-hidden"
                 >
-                  <div className="relative aspect-[9/16] bg-gradient-to-b from-[#1b2230] to-[#0d1017] flex items-center justify-center">
-                    <span className="absolute top-2 left-2 text-[10px] font-bold text-blue-100 bg-blue-500/55 border border-blue-400/50 px-1.5 py-0.5 rounded">
+                  <div className="relative">
+                    <ClipPreviewPlayer
+                      clip={clip}
+                      mediaUrl={mediaUrl}
+                      isDemo={project.isDemo}
+                      fill
+                    />
+                    <span className="absolute top-2 left-2 z-30 text-[10px] font-bold text-blue-100 bg-blue-500/55 border border-blue-400/50 px-1.5 py-0.5 rounded pointer-events-none">
                       {idx + 1}
                     </span>
-                    <span className="absolute top-2 right-2 text-[10px] font-mono-tabular text-white bg-black/55 px-1.5 py-0.5 rounded">
+                    <span className="absolute top-2 right-2 z-30 text-[10px] font-mono-tabular text-white bg-black/55 px-1.5 py-0.5 rounded pointer-events-none">
                       {getEffectiveOutputDuration(clip.editorSettings).toFixed(1)}s
                     </span>
-                    <span className="w-10 h-10 rounded-full bg-blue-600/90 grid place-items-center shadow-[0_8px_24px_rgba(37,99,235,0.45)] group-hover:bg-blue-500 transition-colors">
-                      <Play className="w-4 h-4 text-white ml-0.5" />
-                    </span>
                   </div>
-                  <div className="p-3 space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => onEditClipInStudio(project.id, clip.id)}
+                    className="w-full text-left p-3 space-y-1 cursor-pointer hover:bg-white/[0.03] transition-colors"
+                  >
                     <p className="text-xs font-semibold text-slate-100 truncate">{clip.title}</p>
                     <p className="text-[10px] font-mono-tabular text-slate-500">
                       {clip.editorSettings.ratio} · 1080×1920 · {clip.score}/100
                     </p>
-                  </div>
-                </button>
+                  </button>
+                </div>
               ))}
             </div>
           </section>

@@ -28,10 +28,10 @@ export function useDesktopUpdates(notify: (msg: string) => void) {
     };
   }, [setDesktopUpdateState]);
 
-  // Comprobación automática y silenciosa: poco después de abrir, cada 6
-  // horas con la app abierta y al volver a la ventana (si pasó más de
-  // media hora). Así el aviso de nueva versión aparece solo, sin tener
-  // que recargar la app ni buscar a mano.
+  // Comprobación automática y silenciosa: poco después de abrir, cada 15
+  // minutos con la app abierta y al volver a la ventana/pestaña (si pasó
+  // más de 5 minutos). Así el aviso de nueva versión aparece solo, sin
+  // tener que recargar la app ni buscar a mano.
   useEffect(() => {
     const bridge = window.shortStudioDesktop;
     if (!bridge?.isDesktop) return;
@@ -46,17 +46,22 @@ export function useDesktopUpdates(notify: (msg: string) => void) {
         })
         .catch(() => {});
     };
-    const startTimer = window.setTimeout(silentCheck, 30_000);
-    const interval = window.setInterval(silentCheck, 6 * 60 * 60 * 1000);
-    const onFocus = () => {
-      if (Date.now() - lastCheck > 30 * 60 * 1000) silentCheck();
+    const maybeCheck = () => {
+      if (Date.now() - lastCheck > 5 * 60 * 1000) silentCheck();
     };
-    window.addEventListener('focus', onFocus);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') maybeCheck();
+    };
+    const startTimer = window.setTimeout(silentCheck, 4_000);
+    const interval = window.setInterval(silentCheck, 15 * 60 * 1000);
+    window.addEventListener('focus', maybeCheck);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       mounted = false;
       window.clearTimeout(startTimer);
       window.clearInterval(interval);
-      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('focus', maybeCheck);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [setDesktopUpdateState]);
 
