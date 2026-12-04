@@ -10,7 +10,7 @@
     "dist:win": "electron-builder --win --x64"
   },
   "dependencies": {
-    "dotenv": "^17.2.3",
+    "dotenv": "^18.0.10",
     "express": "^4.21.2",
     "youtubei.js": "^18.3.0"
   },
