@@ -73,7 +73,11 @@ export async function testGroqConnection(apiKey: string): Promise<GroqConnection
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
-    return { ok: false, detail: 'Sin conexión con Groq (revisa tu internet; en algunas redes solo responde con VPN).', chatModel: null };
+    return {
+      ok: false,
+      detail: 'Sin conexión con Groq (revisa tu internet; en algunas redes solo responde con VPN).',
+      chatModel: null,
+    };
   }
   if (resp.status === 401) {
     return {
@@ -165,9 +169,7 @@ export function describeGroqHttpError(status: number, bodyText: string): string 
     // Sin JSON válido: se usa el texto crudo más abajo.
   }
   if (!detail) detail = bodyText.trim().slice(0, 200);
-  return detail
-    ? `Groq respondió ${status}: ${detail}`
-    : `Groq respondió ${status}`;
+  return detail ? `Groq respondió ${status}: ${detail}` : `Groq respondió ${status}`;
 }
 
 const GROQ_NETWORK_HINT =
@@ -182,7 +184,7 @@ export async function transcribePcmWithGroq(
   pcm16k: Float32Array,
   cfg: GroqConfig,
   language: string,
-  onProgress: (pct: number, label: string) => void
+  onProgress: (pct: number, label: string) => void,
 ): Promise<{ text: string; chunks: GroqChunk[] }> {
   const windowSamples = GROQ_WINDOW_SECONDS * 16000;
   const totalSeconds = pcm16k.length / 16000;
@@ -197,7 +199,7 @@ export async function transcribePcmWithGroq(
   let useServerRoute = true;
 
   const transcribeWindowDirect = async (
-    windowPcm: Float32Array
+    windowPcm: Float32Array,
   ): Promise<GroqTranscriptionResponse> => {
     const form = new FormData();
     form.append('file', encodeWav16kMono(windowPcm), 'audio.wav');
@@ -219,9 +221,7 @@ export async function transcribePcmWithGroq(
   };
 
   let bridgeDown = false;
-  const transcribeWindow = async (
-    windowPcm: Float32Array
-  ): Promise<GroqTranscriptionResponse> => {
+  const transcribeWindow = async (windowPcm: Float32Array): Promise<GroqTranscriptionResponse> => {
     if (useServerRoute) {
       try {
         const params = new URLSearchParams({ model: cfg.sttModel });
@@ -258,7 +258,7 @@ export async function transcribePcmWithGroq(
           bridgeDown
             ? 'El puente local de la app no respondió y la subida directa a Groq tampoco llegó. Si acabas de actualizar, cierra la app por completo y vuelve a abrirla.'
             : GROQ_NETWORK_HINT,
-          { cause: err }
+          { cause: err },
         );
       }
       throw err;
@@ -279,7 +279,7 @@ export async function transcribePcmWithGroq(
       Math.round((w / windowCount) * 100),
       windowCount > 1
         ? `Transcribiendo con Groq (parte ${w + 1} de ${windowCount})...`
-        : 'Transcribiendo con Groq...'
+        : 'Transcribiendo con Groq...',
     );
 
     let data: GroqTranscriptionResponse;
@@ -343,7 +343,7 @@ export interface AiMoment {
 export function validateAiMoments(
   raw: unknown,
   duration: number,
-  config: ProjectConfig
+  config: ProjectConfig,
 ): AiMoment[] {
   if (!Array.isArray(raw) || duration <= 0) return [];
 
@@ -360,9 +360,7 @@ export function validateAiMoments(
       ? config.focusStartSec
       : null;
   const focusEnd =
-    focusStart !== null &&
-    typeof config.focusEndSec === 'number' &&
-    config.focusEndSec > focusStart
+    focusStart !== null && typeof config.focusEndSec === 'number' && config.focusEndSec > focusStart
       ? config.focusEndSec
       : null;
   const inFocus = (m: { start: number; end: number }): boolean => {
@@ -405,8 +403,7 @@ export function validateAiMoments(
     if (selected.length >= maxClips) break;
     const overlaps = selected.some(
       (s) =>
-        Math.min(s.end, cand.end) - Math.max(s.start, cand.start) >
-        (cand.end - cand.start) * 0.35
+        Math.min(s.end, cand.end) - Math.max(s.start, cand.start) > (cand.end - cand.start) * 0.35,
     );
     if (!overlaps) selected.push(cand);
   }
@@ -426,7 +423,7 @@ export const GROQ_PROMPT_TRANSCRIPT_MAX_CHARS = 16_000;
  */
 export function buildPromptLines(
   transcript: TranscriptSegment[],
-  maxChars: number = GROQ_PROMPT_TRANSCRIPT_MAX_CHARS
+  maxChars: number = GROQ_PROMPT_TRANSCRIPT_MAX_CHARS,
 ): string {
   const lines: string[] = [];
   let bufStart: number | null = null;
@@ -493,7 +490,7 @@ export async function detectMomentsWithGroq(
   transcript: TranscriptSegment[],
   duration: number,
   config: ProjectConfig,
-  apiKey: string
+  apiKey: string,
 ): Promise<AiMoment[]> {
   const requested = Math.round(config.clipCount ?? 5);
   const count = Math.min(20, Math.max(1, Number.isNaN(requested) ? 5 : requested));
@@ -507,7 +504,7 @@ export async function detectMomentsWithGroq(
   const focusParts: string[] = [];
   if (config.focusKeywords?.trim()) {
     focusParts.push(
-      `El usuario pidió momentos sobre esto, priorízalos por encima de todo: «${config.focusKeywords.trim()}».`
+      `El usuario pidió momentos sobre esto, priorízalos por encima de todo: «${config.focusKeywords.trim()}».`,
     );
   }
   if (typeof config.focusStartSec === 'number' && config.focusStartSec >= 0) {
@@ -516,7 +513,7 @@ export async function detectMomentsWithGroq(
         ? ` y los ${config.focusEndSec} segundos`
         : '';
     focusParts.push(
-      `El usuario marcó un tramo de impacto desde los ${config.focusStartSec} segundos${hasta}: elige los momentos dentro de ese tramo.`
+      `El usuario marcó un tramo de impacto desde los ${config.focusStartSec} segundos${hasta}: elige los momentos dentro de ese tramo.`,
     );
   }
 
@@ -590,7 +587,7 @@ export async function detectMomentsWithGroq(
       if (resp.status === 401) throw new Error(errorDetail);
       if (resp.status === 413) {
         throw new Error(
-          `La petición es demasiado grande para el plan de Groq y acortarla no bastó. ${errorDetail}`
+          `La petición es demasiado grande para el plan de Groq y acortarla no bastó. ${errorDetail}`,
         );
       }
       if (resp.status === 429) {
@@ -616,7 +613,7 @@ export async function detectMomentsWithGroq(
   }
   if (!data) {
     throw new Error(
-      `Ningún modelo de texto de Groq está disponible (${lastModelError || 'sin detalle'})`
+      `Ningún modelo de texto de Groq está disponible (${lastModelError || 'sin detalle'})`,
     );
   }
   const content = data.choices?.[0]?.message?.content;

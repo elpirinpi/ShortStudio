@@ -14,9 +14,7 @@ const STALE_PREFIXES = [
   'yt_out_',
 ];
 
-export async function cleanupOrphanedTempFiles(
-  maxAgeMs = 30 * 60 * 1000
-): Promise<void> {
+export async function cleanupOrphanedTempFiles(maxAgeMs = 30 * 60 * 1000): Promise<void> {
   const now = Date.now();
   const tmpRoot = os.tmpdir();
 

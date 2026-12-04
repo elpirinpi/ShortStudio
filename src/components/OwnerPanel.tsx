@@ -19,8 +19,7 @@ import {
   type StateFilter,
 } from './owner/types';
 
-const control =
-  'rounded bg-slate-800 border border-slate-600 px-3 py-2 disabled:opacity-50';
+const control = 'rounded bg-slate-800 border border-slate-600 px-3 py-2 disabled:opacity-50';
 const ROW_CAP = 50;
 
 export function OwnerPanel() {
@@ -172,7 +171,12 @@ function Panel({ close }: { close: () => void }) {
 
   const stats = useMemo(() => computeStats(allRows, extras), [allRows, extras]);
   const visible = useMemo(
-    () => sortAccounts(rows.filter((a) => matchesFilter(a, filter, extras)), sortKey, sortDir),
+    () =>
+      sortAccounts(
+        rows.filter((a) => matchesFilter(a, filter, extras)),
+        sortKey,
+        sortDir,
+      ),
     [rows, filter, extras, sortKey, sortDir],
   );
   const selectedFresh = selected
@@ -195,7 +199,11 @@ function Panel({ close }: { close: () => void }) {
     call: (requestId: string) => PromiseLike<{ error: unknown }>,
     doneText: string,
   ) {
-    if (!selectedFresh || lock.current || !window.confirm(`${description}\nCuenta: ${selectedFresh.email}`))
+    if (
+      !selectedFresh ||
+      lock.current ||
+      !window.confirm(`${description}\nCuenta: ${selectedFresh.email}`)
+    )
       return;
     lock.current = true;
     setBusy(true);
@@ -211,7 +219,9 @@ function Panel({ close }: { close: () => void }) {
       select(null);
       refresh((x) => x + 1);
     } catch {
-      setError('No se pudo confirmar el cambio. Reintenta la misma acción o actualiza la lista para comprobar el estado.');
+      setError(
+        'No se pudo confirmar el cambio. Reintenta la misma acción o actualiza la lista para comprobar el estado.',
+      );
     } finally {
       lock.current = false;
       setBusy(false);
@@ -289,7 +299,11 @@ function Panel({ close }: { close: () => void }) {
         approved_value: approved,
       });
       if (result.error) throw result.error;
-      message(approved ? `Cuenta aprobada: ${selectedFresh.email}.` : `Aprobación revocada: ${selectedFresh.email}.`);
+      message(
+        approved
+          ? `Cuenta aprobada: ${selectedFresh.email}.`
+          : `Aprobación revocada: ${selectedFresh.email}.`,
+      );
       select(null);
       refresh((x) => x + 1);
     } catch {
@@ -302,11 +316,7 @@ function Panel({ close }: { close: () => void }) {
 
   /** Aprueba una cuenta recién registrada desde la lista de pendientes. */
   async function onApprovePending(p: PendingAccount) {
-    if (
-      lock.current ||
-      !window.confirm(`¿Aprobar la cuenta?\nCuenta: ${p.email}`)
-    )
-      return;
+    if (lock.current || !window.confirm(`¿Aprobar la cuenta?\nCuenta: ${p.email}`)) return;
     lock.current = true;
     setBusy(true);
     message('');
@@ -352,10 +362,7 @@ function Panel({ close }: { close: () => void }) {
         </header>
 
         <StatsCards stats={stats} />
-        <ExpiringBanner
-          count={stats.expiringSoon}
-          onShow={() => setFilter('expiring')}
-        />
+        <ExpiringBanner count={stats.expiringSoon} onShow={() => setFilter('expiring')} />
 
         {pending !== null && visiblePending.length > 0 && (
           <section
@@ -366,8 +373,8 @@ function Panel({ close }: { close: () => void }) {
               Cuentas pendientes de aprobación ({visiblePending.length})
             </h2>
             <p className="text-sm text-slate-300">
-              Se registraron solos y están esperando tu aprobación. Sin
-              aprobarlas no pueden entrar, aunque les des una licencia.
+              Se registraron solos y están esperando tu aprobación. Sin aprobarlas no pueden entrar,
+              aunque les des una licencia.
             </p>
             <ul className="space-y-2">
               {visiblePending.map((p) => (
@@ -418,11 +425,7 @@ function Panel({ close }: { close: () => void }) {
           >
             Actualizar lista
           </button>
-          <button
-            className={control}
-            disabled={busy || visible.length === 0}
-            onClick={exportCsv}
-          >
+          <button className={control} disabled={busy || visible.length === 0} onClick={exportCsv}>
             Exportar CSV
           </button>
         </div>
@@ -454,12 +457,17 @@ function Panel({ close }: { close: () => void }) {
         )}
         {!extras && (
           <p className="text-sm text-slate-400">
-            Funciones extra sin activar: aprobar cuentas desde el panel, extender licencias por días exactos o hasta una fecha, quitar una licencia por completo y dar otra prueba a quien ya tuvo una. Se activan ejecutando una vez <code>supabase/admin-panel.sql</code> en el SQL Editor de Supabase.
+            Funciones extra sin activar: aprobar cuentas desde el panel, extender licencias por días
+            exactos o hasta una fecha, quitar una licencia por completo y dar otra prueba a quien ya
+            tuvo una. Se activan ejecutando una vez <code>supabase/admin-panel.sql</code> en el SQL
+            Editor de Supabase.
           </p>
         )}
         {extras && pending === null && (
           <p className="text-sm text-slate-400">
-            Para ver aquí las cuentas recién registradas que esperan aprobación, vuelve a ejecutar <code>supabase/admin-panel.sql</code> en el SQL Editor de Supabase (es idempotente: no se pierde ningún dato).
+            Para ver aquí las cuentas recién registradas que esperan aprobación, vuelve a ejecutar{' '}
+            <code>supabase/admin-panel.sql</code> en el SQL Editor de Supabase (es idempotente: no
+            se pierde ningún dato).
           </p>
         )}
 
@@ -489,8 +497,8 @@ function Panel({ close }: { close: () => void }) {
         )}
         {!loading && rows.length >= ROW_CAP && (
           <p className="text-sm text-slate-400">
-            Se muestran hasta {ROW_CAP} cuentas por búsqueda. Escribe un correo
-            más específico si no ves la que buscas.
+            Se muestran hasta {ROW_CAP} cuentas por búsqueda. Escribe un correo más específico si no
+            ves la que buscas.
           </p>
         )}
       </div>

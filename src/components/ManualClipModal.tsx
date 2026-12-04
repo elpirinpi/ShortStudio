@@ -1,13 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  AlertCircle,
-  LoaderCircle,
-  Pause,
-  Play,
-  Scissors,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { AlertCircle, LoaderCircle, Pause, Play, Scissors, Sparkles, X } from 'lucide-react';
 import { ClipProject } from '../types/editor';
 import { formatTime } from '../utils/srt';
 
@@ -59,10 +51,7 @@ export function ManualClipModal({
     if (!open || !project) return;
     const dur = Math.max(1, project.duration || 12);
     // Suggest starting after the last clip if there is room, otherwise 0
-    const lastEnd =
-      project.clips.length > 0
-        ? Math.max(...project.clips.map((c) => c.end))
-        : 0;
+    const lastEnd = project.clips.length > 0 ? Math.max(...project.clips.map((c) => c.end)) : 0;
     const suggestedStart = lastEnd + 2 < dur ? Number(lastEnd.toFixed(1)) : 0;
     const suggestedEnd = Number(Math.min(dur, suggestedStart + 30).toFixed(1));
     setStartSec(suggestedStart);
@@ -145,7 +134,7 @@ export function ManualClipModal({
   const playheadPct = (currentTime / totalDuration) * 100;
 
   const existingTranscriptMatches = project.transcript.filter(
-    (seg) => seg.end >= startSec && seg.start <= endSec
+    (seg) => seg.end >= startSec && seg.start <= endSec,
   ).length;
 
   const handleSubmit = async (openInEditor: boolean) => {
@@ -172,9 +161,7 @@ export function ManualClipModal({
           <div className="flex items-center gap-2.5 min-w-0">
             <Scissors className="w-4 h-4 text-blue-400 shrink-0" />
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-white truncate">
-                Crear Clip Manualmente
-              </h2>
+              <h2 className="text-sm font-semibold text-white truncate">Crear Clip Manualmente</h2>
               <p className="text-[11px] text-slate-400 truncate">
                 {project.title} · Duración total {formatTime(totalDuration)}
               </p>

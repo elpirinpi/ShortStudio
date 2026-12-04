@@ -12,8 +12,7 @@ import {
   type AccountExtra,
 } from './types';
 
-const control =
-  'rounded bg-slate-800 border border-slate-600 px-3 py-2 disabled:opacity-50';
+const control = 'rounded bg-slate-800 border border-slate-600 px-3 py-2 disabled:opacity-50';
 const chip =
   'rounded-full bg-slate-800 border border-slate-600 px-3 py-1.5 text-sm disabled:opacity-50 hover:bg-slate-700';
 
@@ -61,9 +60,7 @@ export function AccountDetail({
   // (fin del día local), contando desde ahora o desde el vencimiento
   // vigente si aún está activa, igual que hace la renovación del servidor.
   const now = Date.now();
-  const currentExpiry = account.expires_at
-    ? new Date(account.expires_at).getTime()
-    : null;
+  const currentExpiry = account.expires_at ? new Date(account.expires_at).getTime() : null;
   const base = currentExpiry !== null && currentExpiry > now ? currentExpiry : now;
   let extendDays: number | null = null;
   if (targetDate) {
@@ -130,9 +127,7 @@ export function AccountDetail({
             <dd>
               {account.expires_at ? formatDateTime(account.expires_at) : 'Sin licencia'}
               {account.expires_at && (
-                <span className="block text-xs text-slate-400">
-                  {remainingLabel(account)}
-                </span>
+                <span className="block text-xs text-slate-400">{remainingLabel(account)}</span>
               )}
             </dd>
           </div>
@@ -163,14 +158,9 @@ export function AccountDetail({
             <section className="space-y-2 rounded-xl border border-orange-500/40 bg-orange-500/5 p-4">
               <h3 className="font-semibold text-orange-200">Aprobación de la cuenta</h3>
               <p className="text-sm text-slate-300">
-                Sin aprobación, la app bloquea el acceso tras iniciar sesión aunque
-                tenga licencia.
+                Sin aprobación, la app bloquea el acceso tras iniciar sesión aunque tenga licencia.
               </p>
-              <button
-                type="button"
-                className={control}
-                onClick={() => void onSetApproved(true)}
-              >
+              <button type="button" className={control} onClick={() => void onSetApproved(true)}>
                 Aprobar cuenta
               </button>
             </section>
@@ -178,45 +168,54 @@ export function AccountDetail({
           {extrasAvailable && extra && extra.approved && (
             <section className="space-y-2 rounded-xl border border-slate-700 p-4">
               <h3 className="font-semibold">Aprobación de la cuenta</h3>
-              <button
-                type="button"
-                className={control}
-                onClick={() => void onSetApproved(false)}
-              >
+              <button type="button" className={control} onClick={() => void onSetApproved(false)}>
                 Revocar aprobación
               </button>
             </section>
           )}
 
           <section className="space-y-3 rounded-xl border border-slate-700 p-4">
-            <h3 className="font-semibold">
-              {repeatTrial ? 'Dar otra prueba' : 'Iniciar prueba'}
-            </h3>
+            <h3 className="font-semibold">{repeatTrial ? 'Dar otra prueba' : 'Iniciar prueba'}</h3>
             {trialNeedsSql ? (
               <p className="text-sm text-slate-400">
-                Esta cuenta ya tuvo una licencia o prueba. Darle otra prueba se
-                activa ejecutando una vez <code>supabase/admin-panel.sql</code>{' '}
-                en el SQL Editor de Supabase.
+                Esta cuenta ya tuvo una licencia o prueba. Darle otra prueba se activa ejecutando
+                una vez <code>supabase/admin-panel.sql</code> en el SQL Editor de Supabase.
               </p>
             ) : (
               <>
                 {repeatTrial && (
                   <p className="text-sm text-slate-300">
-                    La nueva prueba sustituye a la licencia actual y empieza a
-                    contar desde el primer acceso, como la primera vez.
+                    La nueva prueba sustituye a la licencia actual y empieza a contar desde el
+                    primer acceso, como la primera vez.
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" className={chip} onClick={() => void giveTrial(120, '2 horas')}>
+                  <button
+                    type="button"
+                    className={chip}
+                    onClick={() => void giveTrial(120, '2 horas')}
+                  >
                     2 horas
                   </button>
-                  <button type="button" className={chip} onClick={() => void giveTrial(1440, '1 día')}>
+                  <button
+                    type="button"
+                    className={chip}
+                    onClick={() => void giveTrial(1440, '1 día')}
+                  >
                     1 día
                   </button>
-                  <button type="button" className={chip} onClick={() => void giveTrial(4320, '3 días')}>
+                  <button
+                    type="button"
+                    className={chip}
+                    onClick={() => void giveTrial(4320, '3 días')}
+                  >
                     3 días
                   </button>
-                  <button type="button" className={chip} onClick={() => void giveTrial(10080, '7 días')}>
+                  <button
+                    type="button"
+                    className={chip}
+                    onClick={() => void giveTrial(10080, '7 días')}
+                  >
                     7 días
                   </button>
                 </div>
@@ -292,9 +291,7 @@ export function AccountDetail({
                       key={d}
                       type="button"
                       className={chip}
-                      onClick={() =>
-                        void onExtend(d, `¿Extender la licencia ${d} días exactos?`)
-                      }
+                      onClick={() => void onExtend(d, `¿Extender la licencia ${d} días exactos?`)}
                     >
                       +{d} días
                     </button>
@@ -316,10 +313,7 @@ export function AccountDetail({
                     disabled={extendDays === null || extendDays < 1 || extendDays > 3650}
                     onClick={() =>
                       extendDays !== null &&
-                      void onExtend(
-                        extendDays,
-                        `¿Extender la licencia hasta el ${targetDate}?`,
-                      )
+                      void onExtend(extendDays, `¿Extender la licencia hasta el ${targetDate}?`)
                     }
                   >
                     Extender hasta la fecha
@@ -333,9 +327,8 @@ export function AccountDetail({
               </>
             ) : (
               <p className="text-sm text-slate-400">
-                La extensión exacta por días y hasta una fecha concreta se activa
-                ejecutando una vez <code>supabase/admin-panel.sql</code> en el SQL
-                Editor de Supabase.
+                La extensión exacta por días y hasta una fecha concreta se activa ejecutando una vez{' '}
+                <code>supabase/admin-panel.sql</code> en el SQL Editor de Supabase.
               </p>
             )}
           </section>
@@ -356,9 +349,7 @@ export function AccountDetail({
                   )
                 }
               >
-                {account.state === 'suspended'
-                  ? 'Quitar suspensión'
-                  : 'Suspender acceso'}
+                {account.state === 'suspended' ? 'Quitar suspensión' : 'Suspender acceso'}
               </button>
             </section>
           )}
@@ -367,10 +358,9 @@ export function AccountDetail({
             <section className="space-y-2 rounded-xl border border-rose-500/40 bg-rose-500/5 p-4">
               <h3 className="font-semibold text-rose-200">Quitar licencia</h3>
               <p className="text-sm text-slate-300">
-                Elimina la licencia por completo: la cuenta quedará «Sin
-                licencia», como si nunca se le hubiera dado. Úsalo si la diste
-                por error. Es distinto de suspender: suspender bloquea el
-                acceso pero conserva la licencia y su vencimiento.
+                Elimina la licencia por completo: la cuenta quedará «Sin licencia», como si nunca se
+                le hubiera dado. Úsalo si la diste por error. Es distinto de suspender: suspender
+                bloquea el acceso pero conserva la licencia y su vencimiento.
               </p>
               {extrasAvailable ? (
                 <button
@@ -383,8 +373,7 @@ export function AccountDetail({
               ) : (
                 <p className="text-sm text-slate-400">
                   Quitar una licencia se activa ejecutando una vez{' '}
-                  <code>supabase/admin-panel.sql</code> en el SQL Editor de
-                  Supabase.
+                  <code>supabase/admin-panel.sql</code> en el SQL Editor de Supabase.
                 </p>
               )}
             </section>

@@ -57,7 +57,7 @@ describe('buildAssSubtitles: eventos', () => {
         { start: 1.5, end: 2.25, text: 'hola' },
         { start: 20, end: 21, text: 'fuera de rango' },
       ],
-      baseSettings()
+      baseSettings(),
     );
     expect(ass).toContain('Dialogue: 0,0:00:01.50,0:00:02.25,Default');
     expect(ass).not.toContain('fuera de rango');
@@ -67,7 +67,7 @@ describe('buildAssSubtitles: eventos', () => {
   it('escapa llaves y barras del texto', () => {
     const ass = buildAssSubtitles(
       [{ start: 0, end: 2, text: 'ojo {esto} y \\ barra' }],
-      baseSettings()
+      baseSettings(),
     );
     expect(ass).toContain('ojo \\{esto\\} y \\\\ barra');
   });
@@ -80,7 +80,7 @@ describe('buildAssSubtitles: eventos', () => {
   it('resalta las palabras entre asteriscos con el color de resaltado', () => {
     const ass = buildAssSubtitles(
       [{ start: 0, end: 2, text: 'esto es *clave* hoy' }],
-      baseSettings()
+      baseSettings(),
     );
     // Amarillo #facc15 en ASS: &H0015CCFA
     expect(ass).toContain('{\\c&H0015CCFA}clave{\\c&H00FFFFFF}');
@@ -89,7 +89,7 @@ describe('buildAssSubtitles: eventos', () => {
   it('subUpper pasa el texto a mayúsculas', () => {
     const ass = buildAssSubtitles(
       [{ start: 0, end: 2, text: 'hola mundo' }],
-      baseSettings({ subUpper: true })
+      baseSettings({ subUpper: true }),
     );
     expect(ass).toContain('HOLA MUNDO');
   });
@@ -97,7 +97,7 @@ describe('buildAssSubtitles: eventos', () => {
   it('la velocidad divide los tiempos de salida', () => {
     const ass = buildAssSubtitles(
       [{ start: 2, end: 4, text: 'rápido' }],
-      baseSettings({ speed: 2 })
+      baseSettings({ speed: 2 }),
     );
     expect(ass).toContain('Dialogue: 0,0:00:01.00,0:00:02.00,Default');
   });
@@ -110,7 +110,7 @@ describe('buildAssSubtitles: eventos', () => {
           { start: 0, end: 2 },
           { start: 4, end: 6 },
         ],
-      })
+      }),
     );
     expect(ass).toContain('Dialogue: 0,0:00:02.50,0:00:03.50,Default');
   });
@@ -123,7 +123,7 @@ describe('buildAssSubtitles: eventos', () => {
           { start: 0, end: 2 },
           { start: 4, end: 6 },
         ],
-      })
+      }),
     );
     expect(ass).not.toContain('en el hueco');
   });
@@ -140,7 +140,7 @@ describe('buildAssSubtitles: gancho (hook)', () => {
       [],
       baseSettings({
         hook: { enabled: true, text: '¡No te lo pierdas!', durationSec: 3 },
-      })
+      }),
     );
     expect(ass).toContain('Dialogue: 2,0:00:00.00,0:00:03.00,Hook');
     expect(ass).toContain('¡No te lo pierdas!');

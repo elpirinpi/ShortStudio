@@ -60,7 +60,10 @@ export class NotFoundError extends AppError {
 
 export class RateLimitError extends AppError {
   readonly retryAfterSec: number;
-  constructor(retryAfterSec: number, message = 'Demasiadas peticiones: espera un momento y reinténtalo.') {
+  constructor(
+    retryAfterSec: number,
+    message = 'Demasiadas peticiones: espera un momento y reinténtalo.',
+  ) {
     super(429, 'RATE_LIMIT', message);
     this.retryAfterSec = retryAfterSec;
   }
@@ -107,7 +110,7 @@ export class InternalError extends AppError {
 
 /** Envuelve un handler async para que cualquier rechazo llegue al manejador global. */
 export function asyncHandler(
-  handler: (req: Request, res: Response, next: NextFunction) => Promise<unknown>
+  handler: (req: Request, res: Response, next: NextFunction) => Promise<unknown>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
     handler(req, res, next).catch(next);
@@ -127,7 +130,7 @@ export function globalErrorHandler(
   req: Request,
   res: Response,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _next: NextFunction
+  _next: NextFunction,
 ): void {
   const appError =
     err instanceof AppError

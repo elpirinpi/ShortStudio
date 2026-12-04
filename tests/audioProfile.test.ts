@@ -41,15 +41,13 @@ describe('getOrExtractAudioProfile', () => {
   });
 
   it('sin medio ni fuente devuelve null', async () => {
-    await expect(
-      getOrExtractAudioProfile({ mediaBlobId: null, source: null })
-    ).resolves.toBeNull();
+    await expect(getOrExtractAudioProfile({ mediaBlobId: null, source: null })).resolves.toBeNull();
   });
 
   it('usa la ruta rápida de escritorio (/api/audio-peaks) y cachea en memoria', async () => {
     const peaks = new Array(360).fill(0.5);
     const fetchSpy = vi.fn(async (_url: string) =>
-      peaksResponse({ durationSec: 5, peaks, energy20Hz: [10, 20], sampleRateHz: 20 })
+      peaksResponse({ durationSec: 5, peaks, energy20Hz: [10, 20], sampleRateHz: 20 }),
     );
     vi.stubGlobal('fetch', fetchSpy);
 
@@ -71,10 +69,10 @@ describe('getOrExtractAudioProfile', () => {
   it('si el servidor local falla y no hay fuente, devuelve null', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => peaksResponse({}, false))
+      vi.fn(async () => peaksResponse({}, false)),
     );
     await expect(
-      getOrExtractAudioProfile({ mediaBlobId: 'media-test-2', source: null })
+      getOrExtractAudioProfile({ mediaBlobId: 'media-test-2', source: null }),
     ).resolves.toBeNull();
   });
 
@@ -102,10 +100,12 @@ describe('getOrExtractAudioProfile', () => {
   it('una respuesta sin picos no se acepta como perfil', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => peaksResponse({ durationSec: 3, peaks: [], energy20Hz: [], sampleRateHz: 20 }))
+      vi.fn(async () =>
+        peaksResponse({ durationSec: 3, peaks: [], energy20Hz: [], sampleRateHz: 20 }),
+      ),
     );
     await expect(
-      getOrExtractAudioProfile({ mediaBlobId: 'media-test-4', source: null })
+      getOrExtractAudioProfile({ mediaBlobId: 'media-test-4', source: null }),
     ).resolves.toBeNull();
   });
 });

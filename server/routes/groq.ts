@@ -33,14 +33,14 @@ interface UploadFile {
 async function encodeForUpload(
   ffmpeg: string,
   wavPath: string,
-  tmpDir: string
+  tmpDir: string,
 ): Promise<UploadFile> {
   const flacPath = path.join(tmpDir, 'audio.flac');
   try {
     await runProcess(
       ffmpeg,
       ['-v', 'error', '-i', wavPath, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'flac', flacPath],
-      { timeoutMs: 120_000 }
+      { timeoutMs: 120_000 },
     );
     if (fs.existsSync(flacPath) && fs.statSync(flacPath).size > 0) {
       return { filePath: flacPath, fileName: 'audio.flac', contentType: 'audio/flac' };
@@ -52,8 +52,23 @@ async function encodeForUpload(
   try {
     await runProcess(
       ffmpeg,
-      ['-v', 'error', '-i', wavPath, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'libopus', '-b:a', '24k', oggPath],
-      { timeoutMs: 120_000 }
+      [
+        '-v',
+        'error',
+        '-i',
+        wavPath,
+        '-vn',
+        '-ac',
+        '1',
+        '-ar',
+        '16000',
+        '-c:a',
+        'libopus',
+        '-b:a',
+        '24k',
+        oggPath,
+      ],
+      { timeoutMs: 120_000 },
     );
     if (fs.existsSync(oggPath) && fs.statSync(oggPath).size > 0) {
       return { filePath: oggPath, fileName: 'audio.ogg', contentType: 'audio/ogg' };
@@ -65,8 +80,23 @@ async function encodeForUpload(
   try {
     await runProcess(
       ffmpeg,
-      ['-v', 'error', '-i', wavPath, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '32k', mp3Path],
-      { timeoutMs: 120_000 }
+      [
+        '-v',
+        'error',
+        '-i',
+        wavPath,
+        '-vn',
+        '-ac',
+        '1',
+        '-ar',
+        '16000',
+        '-c:a',
+        'libmp3lame',
+        '-b:a',
+        '32k',
+        mp3Path,
+      ],
+      { timeoutMs: 120_000 },
     );
     if (fs.existsSync(mp3Path) && fs.statSync(mp3Path).size > 0) {
       return { filePath: mp3Path, fileName: 'audio.mp3', contentType: 'audio/mpeg' };
@@ -153,6 +183,6 @@ export function registerGroqRoutes(app: Express): void {
       } finally {
         fs.promises.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
       }
-    }
+    },
   );
 }

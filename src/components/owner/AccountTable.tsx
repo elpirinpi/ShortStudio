@@ -68,9 +68,27 @@ export function AccountTable({
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-slate-900 text-slate-300">
           <tr>
-            <SortHeader label="Correo" k="email" sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
-            <SortHeader label="Estado" k="state" sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
-            <SortHeader label="Vencimiento" k="expires_at" sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
+            <SortHeader
+              label="Correo"
+              k="email"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
+            <SortHeader
+              label="Estado"
+              k="state"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
+            <SortHeader
+              label="Vencimiento"
+              k="expires_at"
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={onSort}
+            />
             <th scope="col" className="px-3 py-2 text-left font-medium">
               <span className="sr-only">Acciones</span>
             </th>
@@ -108,9 +126,7 @@ export function AccountTable({
                   {a.expires_at ? (
                     <>
                       {formatDateTime(a.expires_at)}
-                      <span className="block text-xs text-slate-400">
-                        {remainingLabel(a)}
-                      </span>
+                      <span className="block text-xs text-slate-400">{remainingLabel(a)}</span>
                     </>
                   ) : (
                     '—'

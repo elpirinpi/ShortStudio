@@ -16,11 +16,7 @@ import {
   WhisperModelId,
 } from '../types/editor';
 import { createDemoFaceKeyframes, trackFacesInVideo } from './faceTracker';
-import {
-  AiMoment,
-  detectMomentsWithGroq,
-  transcribePcmWithGroq,
-} from './groqAi';
+import { AiMoment, detectMomentsWithGroq, transcribePcmWithGroq } from './groqAi';
 
 export interface VideoMetadataResult {
   duration: number;
@@ -29,9 +25,7 @@ export interface VideoMetadataResult {
   thumbnailDataUrl: string | null;
 }
 
-export async function extractVideoMetadataAndThumbnail(
-  blob: Blob
-): Promise<VideoMetadataResult> {
+export async function extractVideoMetadataAndThumbnail(blob: Blob): Promise<VideoMetadataResult> {
   const url = URL.createObjectURL(blob);
   const video = document.createElement('video');
   video.muted = true;
@@ -41,7 +35,10 @@ export async function extractVideoMetadataAndThumbnail(
 
   try {
     await new Promise<void>((resolve, reject) => {
-      const timeout = window.setTimeout(() => reject(new Error('Tiempo agotado leyendo video')), 12000);
+      const timeout = window.setTimeout(
+        () => reject(new Error('Tiempo agotado leyendo video')),
+        12000,
+      );
       video.onloadedmetadata = () => {
         window.clearTimeout(timeout);
         resolve();
@@ -166,10 +163,7 @@ export interface AcousticAnalysis {
   speechSegments: TranscriptSegment[];
 }
 
-function analyzeAcousticEnvelope(
-  pcm16k: Float32Array | null,
-  duration: number
-): AcousticAnalysis {
+function analyzeAcousticEnvelope(pcm16k: Float32Array | null, duration: number): AcousticAnalysis {
   const binDuration = 0.25;
   const totalBins = Math.max(4, Math.ceil(duration / binDuration));
 
@@ -250,7 +244,8 @@ function analyzeAcousticEnvelope(
     binDuration,
     noiseFloor,
     peakRms,
-    speechSegments: speechSegments.length > 0 ? speechSegments : buildEvenPlaceholderSegments(duration),
+    speechSegments:
+      speechSegments.length > 0 ? speechSegments : buildEvenPlaceholderSegments(duration),
   };
 }
 
@@ -363,7 +358,7 @@ function transcribeWindowWithWorker(
   windowPcm: Float32Array,
   modelId: WhisperModelId,
   language: string,
-  onWindowProgress: (msg: WhisperWorkerMessage) => void
+  onWindowProgress: (msg: WhisperWorkerMessage) => void,
 ): Promise<{ text: string; chunks: WhisperChunk[] }> {
   return new Promise((resolve, reject) => {
     const timeout = window.setTimeout(() => {
@@ -407,7 +402,7 @@ async function runWhisperWorker(
   pcm16k: Float32Array,
   modelId: WhisperModelId,
   language: string,
-  onProgress: (pct: number, label: string) => void
+  onProgress: (pct: number, label: string) => void,
 ): Promise<TranscriptSegment[]> {
   const worker = new Worker(new URL('../workers/whisper.worker.ts', import.meta.url), {
     type: 'module',
@@ -441,7 +436,7 @@ async function runWhisperWorker(
             const mapped = base + Math.round((msg.progress / 100) * span);
             onProgress(mapped, msg.message || `Cargando Whisper (${msg.progress}%)...`);
           }
-        }
+        },
       );
 
       for (const ch of chunks) {
@@ -466,7 +461,7 @@ async function runWhisperWorker(
 export function groupWhisperChunksIntoSegments(
   chunks: Array<{ timestamp: [number, number | null]; text: string }>,
   fullText: string,
-  totalDuration = 10
+  totalDuration = 10,
 ): TranscriptSegment[] {
   const cleanWords: TranscriptWord[] = [];
 
@@ -482,8 +477,8 @@ export function groupWhisperChunksIntoSegments(
       typeof rawEnd === 'number' && rawEnd > start
         ? rawEnd
         : typeof nextStart === 'number' && nextStart > start
-        ? nextStart
-        : Math.min(totalDuration, start + Math.max(0.4, text.split(/\s+/).length * 0.36));
+          ? nextStart
+          : Math.min(totalDuration, start + Math.max(0.4, text.split(/\s+/).length * 0.36));
 
     const subTokens = text.split(/\s+/).filter(Boolean);
     if (subTokens.length === 1) {
@@ -550,10 +545,48 @@ export function groupWhisperChunksIntoSegments(
 }
 
 const STOPWORDS = new Set([
-  'para', 'como', 'pero', 'porque', 'cuando', 'donde', 'quien', 'este', 'esta', 'esto',
-  'estos', 'estas', 'sobre', 'entre', 'desde', 'hasta', 'todo', 'toda', 'todos', 'todas',
-  'tiene', 'tienen', 'hacer', 'puede', 'pueden', 'algo', 'mucho', 'muy', 'bien', 'mas',
-  'the', 'and', 'for', 'that', 'this', 'with', 'you', 'your', 'from', 'have', 'are', 'was',
+  'para',
+  'como',
+  'pero',
+  'porque',
+  'cuando',
+  'donde',
+  'quien',
+  'este',
+  'esta',
+  'esto',
+  'estos',
+  'estas',
+  'sobre',
+  'entre',
+  'desde',
+  'hasta',
+  'todo',
+  'toda',
+  'todos',
+  'todas',
+  'tiene',
+  'tienen',
+  'hacer',
+  'puede',
+  'pueden',
+  'algo',
+  'mucho',
+  'muy',
+  'bien',
+  'mas',
+  'the',
+  'and',
+  'for',
+  'that',
+  'this',
+  'with',
+  'you',
+  'your',
+  'from',
+  'have',
+  'are',
+  'was',
 ]);
 
 export function extractKeywords(text: string): string[] {
@@ -586,16 +619,14 @@ function emphasizeViralWord(words: string[]): string {
       bestIdx = idx;
     }
   });
-  return words
-    .map((w, idx) => (idx === bestIdx ? `*${w}*` : w))
-    .join(' ');
+  return words.map((w, idx) => (idx === bestIdx ? `*${w}*` : w)).join(' ');
 }
 
 export function transcriptToSubtitles(
   transcript: TranscriptSegment[],
   clipStart: number,
   clipEnd: number,
-  wordsPerBlock = 3
+  wordsPerBlock = 3,
 ): SubtitleCue[] {
   const cues: SubtitleCue[] = [];
   const wordsInClip: TranscriptWord[] = [];
@@ -627,7 +658,7 @@ export function transcriptToSubtitles(
     const slice = wordsInClip.slice(i, i + blockSize);
     const start = Number(Math.max(clipStart, slice[0].start).toFixed(2));
     const end = Number(
-      Math.min(clipEnd, Math.max(start + 0.35, slice[slice.length - 1].end)).toFixed(2)
+      Math.min(clipEnd, Math.max(start + 0.35, slice[slice.length - 1].end)).toFixed(2),
     );
     cues.push({
       id: Date.now() + cues.length + i,
@@ -654,16 +685,7 @@ export async function transcribeVideoRange(params: {
   subtitles: SubtitleCue[];
   engineUsed: string;
 }> {
-  const {
-    source,
-    start = 0,
-    end,
-    language,
-    modelId,
-    groq,
-    wordsPerBlock = 3,
-    onProgress,
-  } = params;
+  const { source, start = 0, end, language, modelId, groq, wordsPerBlock = 3, onProgress } = params;
 
   onProgress?.(8, 'Extrayendo pista de audio (16kHz)...');
   let blob: Blob;
@@ -685,7 +707,7 @@ export async function transcribeVideoRange(params: {
         ...s,
         start: Number((s.start + clipStart).toFixed(2)),
         end: Number((s.end + clipStart).toFixed(2)),
-      })
+      }),
     );
     return {
       transcript: fallbackSegs,
@@ -708,16 +730,13 @@ export async function transcribeVideoRange(params: {
     if (groq) {
       try {
         onProgress?.(25, 'Transcribiendo con Groq (nube)...');
-        const { text, chunks } = await transcribePcmWithGroq(
-          slicePcm,
-          groq,
-          language,
-          (pct, msg) => onProgress?.(25 + Math.round(pct * 0.45), msg)
+        const { text, chunks } = await transcribePcmWithGroq(slicePcm, groq, language, (pct, msg) =>
+          onProgress?.(25 + Math.round(pct * 0.45), msg),
         );
         rawSegs = groupWhisperChunksIntoSegments(
           chunks,
           text,
-          Math.max(1, slicePcm.length / 16000)
+          Math.max(1, slicePcm.length / 16000),
         );
         engineLabel = `Groq Cloud (${groq.sttModel} · IA en la nube)`;
       } catch (err) {
@@ -728,11 +747,8 @@ export async function transcribeVideoRange(params: {
     }
     if (!rawSegs) {
       onProgress?.(25, 'Cargando Whisper local en Web Worker...');
-      rawSegs = await runWhisperWorker(
-        slicePcm,
-        modelId,
-        language,
-        (pct, msg) => onProgress?.(pct, msg)
+      rawSegs = await runWhisperWorker(slicePcm, modelId, language, (pct, msg) =>
+        onProgress?.(pct, msg),
       );
       if (groqFailReason) engineLabel += ` (Groq falló: ${groqFailReason})`;
     }
@@ -780,7 +796,7 @@ export function buildEditorSettingsForClip(
   start: number,
   end: number,
   faceKeyframes: FaceKeyframe[] = [],
-  faceEngineUsed?: string
+  faceEngineUsed?: string,
 ): EditorSettings {
   const trackActive = Boolean(config.autoFaceTrack && faceKeyframes.length > 0);
   return {
@@ -829,10 +845,7 @@ const FOCUS_STOPWORDS = new Set([
 ]);
 
 function normalizeSearchText(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
 /**
@@ -853,14 +866,14 @@ export function detectViralClips(
   visualDiffs: number[],
   config: ProjectConfig,
   allFaceKeyframes: FaceKeyframe[] = [],
-  faceEngineUsed?: string
+  faceEngineUsed?: string,
 ): GeneratedClip[] {
   const targetLen =
     config.targetDuration === '<30s'
       ? Math.min(24, duration)
       : config.targetDuration === '30-60s'
-      ? Math.min(46, duration)
-      : Math.min(34, Math.max(12, duration * 0.45));
+        ? Math.min(46, duration)
+        : Math.min(34, Math.max(12, duration * 0.45));
 
   const minLen = Math.min(duration, 8);
   const step = Math.max(3, Math.floor(targetLen * 0.45));
@@ -874,7 +887,7 @@ export function detectViralClips(
       transcript
         .filter((s) => s.end >= start && s.start <= end)
         .map((s) => s.text)
-        .join(' ')
+        .join(' '),
     );
     return focusTerms.reduce((n, w) => n + (text.includes(w) ? 1 : 0), 0);
   };
@@ -904,25 +917,27 @@ export function detectViralClips(
     const hookMean = hookBins.reduce((a, b) => a + b, 0) / Math.max(1, hookBins.length);
 
     const vocalEnergy = Number(
-      Math.min(9.9, Math.max(3.5, (meanRms / acoustic.peakRms) * 11 + (maxRms / acoustic.peakRms) * 2)).toFixed(1)
+      Math.min(
+        9.9,
+        Math.max(3.5, (meanRms / acoustic.peakRms) * 11 + (maxRms / acoustic.peakRms) * 2),
+      ).toFixed(1),
     );
     const pacing = Number(Math.min(9.8, Math.max(3.8, speechRatio * 10.5)).toFixed(1));
     const hookStrength = Number(
-      Math.min(9.9, Math.max(3.6, (hookMean / acoustic.peakRms) * 12)).toFixed(1)
+      Math.min(9.9, Math.max(3.6, (hookMean / acoustic.peakRms) * 12)).toFixed(1),
     );
 
     const visIdxStart = Math.floor((start / Math.max(1, duration)) * visualDiffs.length);
     const visIdxEnd = Math.max(
       visIdxStart + 1,
-      Math.ceil((end / Math.max(1, duration)) * visualDiffs.length)
+      Math.ceil((end / Math.max(1, duration)) * visualDiffs.length),
     );
     const visSlice = visualDiffs.slice(visIdxStart, visIdxEnd);
     const visMean = visSlice.reduce((a, b) => a + b, 0) / Math.max(1, visSlice.length);
     const visualDynamics = Number(Math.min(9.8, Math.max(4.0, visMean * 10.5)).toFixed(1));
 
     const weightedScore = Math.round(
-      ((vocalEnergy * 0.3 + pacing * 0.25 + hookStrength * 0.3 + visualDynamics * 0.15) / 10) *
-        100
+      ((vocalEnergy * 0.3 + pacing * 0.25 + hookStrength * 0.3 + visualDynamics * 0.15) / 10) * 100,
     );
 
     candidates.push({
@@ -956,9 +971,7 @@ export function detectViralClips(
       ? config.focusStartSec
       : null;
   const focusEnd =
-    focusStart !== null &&
-    typeof config.focusEndSec === 'number' &&
-    config.focusEndSec > focusStart
+    focusStart !== null && typeof config.focusEndSec === 'number' && config.focusEndSec > focusStart
       ? config.focusEndSec
       : null;
   const inFocus = (c: { start: number; end: number }): boolean => {
@@ -971,7 +984,8 @@ export function detectViralClips(
   const selected: typeof candidates = [];
   const overlapsSelected = (cand: (typeof candidates)[number]) =>
     selected.some(
-      (s) => Math.min(s.end, cand.end) - Math.max(s.start, cand.start) > (cand.end - cand.start) * 0.35
+      (s) =>
+        Math.min(s.end, cand.end) - Math.max(s.start, cand.start) > (cand.end - cand.start) * 0.35,
     );
   if (focusTerms.length > 0) {
     for (const cand of candidates) {
@@ -992,7 +1006,10 @@ export function detectViralClips(
 
   return selected.map((cand, idx) => {
     const cues = transcriptToSubtitles(transcript, cand.start, cand.end, 3);
-    const snippet = cues.map((c) => c.text.replace(/\*/g, '')).join(' ').trim();
+    const snippet = cues
+      .map((c) => c.text.replace(/\*/g, ''))
+      .join(' ')
+      .trim();
     const firstWords = snippet.split(/\s+/).slice(0, 6).join(' ');
     const title =
       firstWords && !firstWords.startsWith('Segmento de voz') && !firstWords.startsWith('Bloque')
@@ -1022,7 +1039,7 @@ export function detectViralClips(
 
     const keywords = extractKeywords(snippet);
     const clipFaces = allFaceKeyframes.filter(
-      (kf) => kf.time >= cand.start - 0.5 && kf.time <= cand.end + 0.5
+      (kf) => kf.time >= cand.start - 0.5 && kf.time <= cand.end + 0.5,
     );
 
     return {
@@ -1041,7 +1058,7 @@ export function detectViralClips(
         cand.start,
         cand.end,
         clipFaces,
-        faceEngineUsed
+        faceEngineUsed,
       ),
       transcriptSnippet: snippet || 'Transcripción editable en ShortStudio.',
     };
@@ -1056,7 +1073,7 @@ function computeSignalBreakdown(
   end: number,
   duration: number,
   acoustic: AcousticAnalysis,
-  visualDiffs: number[]
+  visualDiffs: number[],
 ): SignalBreakdown {
   const startBin = Math.floor(start / acoustic.binDuration);
   const endBin = Math.min(acoustic.rmsBins.length - 1, Math.ceil(end / acoustic.binDuration));
@@ -1070,16 +1087,21 @@ function computeSignalBreakdown(
   const visIdxStart = Math.floor((start / Math.max(1, duration)) * visualDiffs.length);
   const visIdxEnd = Math.max(
     visIdxStart + 1,
-    Math.ceil((end / Math.max(1, duration)) * visualDiffs.length)
+    Math.ceil((end / Math.max(1, duration)) * visualDiffs.length),
   );
   const visSlice = visualDiffs.slice(visIdxStart, visIdxEnd);
   const visMean = visSlice.reduce((a, b) => a + b, 0) / Math.max(1, visSlice.length);
   return {
     vocalEnergy: Number(
-      Math.min(9.9, Math.max(3.5, (meanRms / acoustic.peakRms) * 11 + (maxRms / acoustic.peakRms) * 2)).toFixed(1)
+      Math.min(
+        9.9,
+        Math.max(3.5, (meanRms / acoustic.peakRms) * 11 + (maxRms / acoustic.peakRms) * 2),
+      ).toFixed(1),
     ),
     pacing: Number(Math.min(9.8, Math.max(3.8, speechRatio * 10.5)).toFixed(1)),
-    hookStrength: Number(Math.min(9.9, Math.max(3.6, (hookMean / acoustic.peakRms) * 12)).toFixed(1)),
+    hookStrength: Number(
+      Math.min(9.9, Math.max(3.6, (hookMean / acoustic.peakRms) * 12)).toFixed(1),
+    ),
     visualDynamics: Number(Math.min(9.8, Math.max(4.0, visMean * 10.5)).toFixed(1)),
   };
 }
@@ -1094,11 +1116,14 @@ export function buildClipsFromAiMoments(
   visualDiffs: number[],
   config: ProjectConfig,
   allFaceKeyframes: FaceKeyframe[] = [],
-  faceEngineUsed?: string
+  faceEngineUsed?: string,
 ): GeneratedClip[] {
   return moments.map((moment, idx) => {
     const cues = transcriptToSubtitles(transcript, moment.start, moment.end, 3);
-    const snippet = cues.map((c) => c.text.replace(/\*/g, '')).join(' ').trim();
+    const snippet = cues
+      .map((c) => c.text.replace(/\*/g, ''))
+      .join(' ')
+      .trim();
     const firstWords = snippet.split(/\s+/).slice(0, 6).join(' ');
     const title =
       moment.title ||
@@ -1107,7 +1132,7 @@ export function buildClipsFromAiMoments(
         : `Momento Destacado #${idx + 1} (${Math.round(moment.start)}s–${Math.round(moment.end)}s)`);
     const keywords = extractKeywords(snippet);
     const clipFaces = allFaceKeyframes.filter(
-      (kf) => kf.time >= moment.start - 0.5 && kf.time <= moment.end + 0.5
+      (kf) => kf.time >= moment.start - 0.5 && kf.time <= moment.end + 0.5,
     );
     return {
       id: `clip_${Date.now()}_${idx}`,
@@ -1117,17 +1142,22 @@ export function buildClipsFromAiMoments(
       duration: Number((moment.end - moment.start).toFixed(1)),
       score: Math.min(99, Math.max(50, Math.round(moment.score))),
       viralReason:
-        moment.reason ||
-        'Momento elegido por la IA de Groq por su potencial para formato corto.',
+        moment.reason || 'Momento elegido por la IA de Groq por su potencial para formato corto.',
       keywords: keywords.length > 0 ? keywords : ['short', 'viral', 'clip'],
-      signalBreakdown: computeSignalBreakdown(moment.start, moment.end, duration, acoustic, visualDiffs),
+      signalBreakdown: computeSignalBreakdown(
+        moment.start,
+        moment.end,
+        duration,
+        acoustic,
+        visualDiffs,
+      ),
       subtitles: cues,
       editorSettings: buildEditorSettingsForClip(
         config,
         moment.start,
         moment.end,
         clipFaces,
-        faceEngineUsed
+        faceEngineUsed,
       ),
       transcriptSnippet: snippet || 'Transcripción editable en ShortStudio.',
     };
@@ -1146,7 +1176,8 @@ export async function analyzeVideoLocally(params: {
   groqIssue?: string | null;
   onProgress: (pct: number, stepText: string) => void;
 }): Promise<ClipProject> {
-  const { blob, title, mediaBlobId, config, aiEngine, whisperModel, groq, onProgress, groqIssue } = params;
+  const { blob, title, mediaBlobId, config, aiEngine, whisperModel, groq, onProgress, groqIssue } =
+    params;
 
   onProgress(8, 'Extrayendo metadatos y miniatura del video...');
   const meta = await extractVideoMetadataAndThumbnail(blob);
@@ -1179,12 +1210,12 @@ export async function analyzeVideoLocally(params: {
           pcm16k,
           groq,
           config.language,
-          (pct, msg) => onProgress(34 + Math.round(pct * 0.34), msg)
+          (pct, msg) => onProgress(34 + Math.round(pct * 0.34), msg),
         );
         const groqSegs = groupWhisperChunksIntoSegments(
           chunks,
           text,
-          Math.max(1, pcm16k.length / 16000)
+          Math.max(1, pcm16k.length / 16000),
         );
         if (groqSegs.length > 0) {
           transcript = groqSegs;
@@ -1205,7 +1236,7 @@ export async function analyzeVideoLocally(params: {
           pcm16k,
           whisperModel,
           config.language,
-          (pct, msg) => onProgress(Math.min(68, pct), msg)
+          (pct, msg) => onProgress(Math.min(68, pct), msg),
         );
         if (whisperSegs.length > 0) {
           transcript = whisperSegs;
@@ -1229,8 +1260,7 @@ export async function analyzeVideoLocally(params: {
         smoothing: 72,
         sampleFps: 1.5,
         maxSamples: 45,
-        speechSegments:
-          acoustic.speechSegments.length > 0 ? acoustic.speechSegments : transcript,
+        speechSegments: acoustic.speechSegments.length > 0 ? acoustic.speechSegments : transcript,
         onProgress: (pct, msg) => {
           const mapped = 68 + Math.round((pct / 100) * 22);
           onProgress(mapped, msg);
@@ -1248,12 +1278,7 @@ export async function analyzeVideoLocally(params: {
   if (groq && hasRealTranscript) {
     try {
       onProgress(90, 'Eligiendo los mejores momentos con IA (Groq)...');
-      const moments = await detectMomentsWithGroq(
-        transcript,
-        meta.duration,
-        config,
-        groq.apiKey
-      );
+      const moments = await detectMomentsWithGroq(transcript, meta.duration, config, groq.apiKey);
       if (moments.length > 0) {
         clips = buildClipsFromAiMoments(
           moments,
@@ -1263,7 +1288,7 @@ export async function analyzeVideoLocally(params: {
           visualDiffs,
           config,
           faceKeyframes,
-          faceEngineUsed
+          faceEngineUsed,
         );
         engineUsed += ' · Momentos IA (Groq)';
       }
@@ -1287,7 +1312,7 @@ export async function analyzeVideoLocally(params: {
       visualDiffs,
       config,
       faceKeyframes,
-      faceEngineUsed
+      faceEngineUsed,
     );
   }
 
@@ -1370,9 +1395,7 @@ export async function createManualClip(params: {
 
   const maxDur = Math.max(1, project.duration);
   const safeStart = Number(Math.max(0, Math.min(maxDur - 0.5, params.start)).toFixed(1));
-  const safeEnd = Number(
-    Math.min(maxDur, Math.max(safeStart + 0.5, params.end)).toFixed(1)
-  );
+  const safeEnd = Number(Math.min(maxDur, Math.max(safeStart + 0.5, params.end)).toFixed(1));
   const clipDur = Number((safeEnd - safeStart).toFixed(1));
 
   let cues = transcriptToSubtitles(project.transcript, safeStart, safeEnd, 3);
@@ -1430,12 +1453,14 @@ export async function createManualClip(params: {
 
   onProgress?.(100, 'Clip manual listo');
 
-  const snippet = cues.map((c) => c.text.replace(/\*/g, '')).join(' ').trim();
+  const snippet = cues
+    .map((c) => c.text.replace(/\*/g, ''))
+    .join(' ')
+    .trim();
   const cleanTitle = params.title?.trim();
   const clipIndex = project.clips.length + 1;
   const finalTitle =
-    cleanTitle ||
-    `Clip Manual #${clipIndex} (${Math.floor(safeStart)}s–${Math.ceil(safeEnd)}s)`;
+    cleanTitle || `Clip Manual #${clipIndex} (${Math.floor(safeStart)}s–${Math.ceil(safeEnd)}s)`;
 
   const keywords = extractKeywords(snippet);
   const editorConfig: ProjectConfig = {
@@ -1464,7 +1489,7 @@ export async function createManualClip(params: {
       safeStart,
       safeEnd,
       faceKeyframes,
-      faceEngineUsed
+      faceEngineUsed,
     ),
     transcriptSnippet: snippet || 'Clip manual listo para editar en ShortStudio.',
   };
@@ -1500,7 +1525,7 @@ export function createDemoProject(config: ProjectConfig): ClipProject {
         0,
         12,
         demoFaces1,
-        config.autoFaceTrack ? 'Seguimiento Demo IA' : undefined
+        config.autoFaceTrack ? 'Seguimiento Demo IA' : undefined,
       ),
       transcriptSnippet: baseSubs.map((s) => s.text.replace(/\*/g, '')).join(' '),
     },
@@ -1525,7 +1550,7 @@ export function createDemoProject(config: ProjectConfig): ClipProject {
         4.5,
         11.8,
         demoFaces2,
-        config.autoFaceTrack ? 'Seguimiento Demo IA' : undefined
+        config.autoFaceTrack ? 'Seguimiento Demo IA' : undefined,
       ),
       transcriptSnippet: baseSubs
         .slice(2)

@@ -13,15 +13,8 @@
  *
  * Nada de esto modifica el proyecto: se calcula sobre copias al exportar.
  */
-import {
-  EditorSettings,
-  SpeechSegment,
-  SubtitleCue,
-} from '../types/editor';
-import {
-  getEffectiveSpeechSegments,
-  sourceTimeToOutputTime,
-} from './clipTiming';
+import { EditorSettings, SpeechSegment, SubtitleCue } from '../types/editor';
+import { getEffectiveSpeechSegments, sourceTimeToOutputTime } from './clipTiming';
 
 export interface FinishZoomMoment {
   start: number;
@@ -88,7 +81,7 @@ export function cueContainsKeyword(text: string, keywords: string[]): boolean {
  */
 export function computeFinishZoomMoments(
   settings: EditorSettings,
-  subtitles: SubtitleCue[]
+  subtitles: SubtitleCue[],
 ): FinishZoomMoment[] {
   const segments: SpeechSegment[] = getEffectiveSpeechSegments(settings);
   const speed = Math.max(0.25, Math.min(4, Number(settings.speed || 1)));

@@ -60,8 +60,8 @@ export function createRateLimiter(options: RateLimitOptions) {
       next(
         new RateLimitError(
           retryAfterSec,
-          `Demasiadas peticiones a ${options.name}: espera ${retryAfterSec} s y reinténtalo.`
-        )
+          `Demasiadas peticiones a ${options.name}: espera ${retryAfterSec} s y reinténtalo.`,
+        ),
       );
       return;
     }

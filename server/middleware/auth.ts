@@ -48,9 +48,7 @@ function readCookie(req: Request, name: string): string | undefined {
 
 export function createApiTokenAuth(configuredToken?: string): ApiTokenAuth {
   const apiToken =
-    configuredToken ||
-    process.env.SHORTSTUDIO_API_TOKEN ||
-    crypto.randomBytes(32).toString('hex');
+    configuredToken || process.env.SHORTSTUDIO_API_TOKEN || crypto.randomBytes(32).toString('hex');
   const apiTokenBuffer = Buffer.from(apiToken, 'utf8');
 
   const hasValidApiToken = (candidate: string | undefined): boolean => {
@@ -66,7 +64,7 @@ export function createApiTokenAuth(configuredToken?: string): ApiTokenAuth {
     if (!req.path.startsWith('/api')) {
       res.setHeader(
         'Set-Cookie',
-        `${API_TOKEN_COOKIE}=${encodeURIComponent(apiToken)}; HttpOnly; SameSite=Strict; Path=/`
+        `${API_TOKEN_COOKIE}=${encodeURIComponent(apiToken)}; HttpOnly; SameSite=Strict; Path=/`,
       );
     }
     next();

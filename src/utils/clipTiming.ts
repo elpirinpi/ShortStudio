@@ -48,10 +48,7 @@ export function getEffectiveSpeechSegments(settings: {
  * Merges smallest silent gaps so segment count never exceeds maxSegments
  * (prevents excessively long FFmpeg filtergraph command strings on Windows).
  */
-export function capSpeechSegments(
-  segments: SpeechSegment[],
-  maxSegments = 42
-): SpeechSegment[] {
+export function capSpeechSegments(segments: SpeechSegment[], maxSegments = 42): SpeechSegment[] {
   if (segments.length <= maxSegments) return segments;
   const working = segments.map((s) => ({ ...s }));
   while (working.length > maxSegments) {
@@ -95,7 +92,7 @@ export function getEffectiveOutputDuration(settings: {
 export function sourceTimeToOutputTime(
   srcTime: number,
   segments: SpeechSegment[],
-  speed = 1
+  speed = 1,
 ): number {
   const spd = Math.max(0.25, Math.min(4, speed || 1));
   if (!segments.length) return 0;
@@ -116,7 +113,7 @@ export function sourceTimeToOutputTime(
 export function outputTimeToSourceTime(
   outTime: number,
   segments: SpeechSegment[],
-  speed = 1
+  speed = 1,
 ): number {
   const spd = Math.max(0.25, Math.min(4, speed || 1));
   if (!segments.length) return 0;
@@ -135,7 +132,7 @@ export function outputTimeToSourceTime(
 export function remapSubtitlesToOutputTimeline(
   cues: SubtitleCue[],
   segments: SpeechSegment[],
-  speed = 1
+  speed = 1,
 ): Array<{ start: number; end: number; text: string; id: number }> {
   const spd = Math.max(0.25, Math.min(4, speed || 1));
   const out: Array<{ start: number; end: number; text: string; id: number }> = [];
@@ -180,7 +177,7 @@ export function computeSpeechSegmentsFromEnergy(
     thresholdDb?: number;
     minSilenceSec?: number;
     paddingSec?: number;
-  }
+  },
 ): SpeechSegment[] {
   const safeStart = Math.max(0, rangeStart);
   const safeEnd = Math.max(safeStart + 0.2, Math.min(durationSec || rangeEnd, rangeEnd));
@@ -289,8 +286,7 @@ export function createDemoAudioProfile(durationSec = 12): AudioProfile {
   for (let i = 0; i < totalSamples; i++) {
     const t = i / sampleRateHz;
     // Intentional pauses around 2.3-2.9s, 5.2-6.1s, 8.6-9.4s so Demo showcases Jump-Cut!
-    const isPause =
-      (t > 2.35 && t < 3.05) || (t > 5.2 && t < 6.05) || (t > 8.55 && t < 9.35);
+    const isPause = (t > 2.35 && t < 3.05) || (t > 5.2 && t < 6.05) || (t > 8.55 && t < 9.35);
     if (isPause) {
       energy20Hz.push(3);
     } else {

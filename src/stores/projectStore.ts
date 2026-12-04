@@ -73,8 +73,7 @@ export const useProjectStore = create<ProjectStore>((set) => ({
   analysisProgress: 0,
   analysisStep: '',
   createError: '',
-  setProjects: (action) =>
-    set((s) => ({ projects: resolveSetStateAction(s.projects, action) })),
+  setProjects: (action) => set((s) => ({ projects: resolveSetStateAction(s.projects, action) })),
   setScheduledPosts: (action) =>
     set((s) => ({ scheduledPosts: resolveSetStateAction(s.scheduledPosts, action) })),
   setAppSettings: (action) =>
@@ -91,8 +90,7 @@ export const useProjectStore = create<ProjectStore>((set) => ({
     set((s) => ({ mediaRefreshTick: resolveSetStateAction(s.mediaRefreshTick, action) })),
   setStagedMedia: (action) =>
     set((s) => ({ stagedMedia: resolveSetStateAction(s.stagedMedia, action) })),
-  setAnalyzing: (action) =>
-    set((s) => ({ analyzing: resolveSetStateAction(s.analyzing, action) })),
+  setAnalyzing: (action) => set((s) => ({ analyzing: resolveSetStateAction(s.analyzing, action) })),
   setAnalysisProgress: (action) =>
     set((s) => ({ analysisProgress: resolveSetStateAction(s.analysisProgress, action) })),
   setAnalysisStep: (action) =>

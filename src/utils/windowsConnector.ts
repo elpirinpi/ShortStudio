@@ -105,7 +105,7 @@ export async function probeWindowsConnector(token: string): Promise<ConnectorSta
 async function readResponseBlobWithProgress(
   res: Response,
   basePercent: number,
-  onProgress?: (p: ConnectorDownloadProgress) => void
+  onProgress?: (p: ConnectorDownloadProgress) => void,
 ): Promise<Blob> {
   const totalBytes = Number(res.headers.get('content-length') || 0);
   if (!res.body || typeof res.body.getReader !== 'function') {
@@ -142,7 +142,7 @@ async function readResponseBlobWithProgress(
 
 function buildConnectorSuccessFromResponse(
   res: Response,
-  blob: Blob
+  blob: Blob,
 ): ConnectorDownloadSuccess | ConnectorDownloadFailure {
   if (!blob || blob.size === 0) {
     return { ok: false, error: 'El archivo MP4 devuelto por el conector está vacío.' };
@@ -171,7 +171,7 @@ function buildConnectorSuccessFromResponse(
 export async function downloadViaWindowsConnector(
   url: string,
   token: string,
-  onProgress?: (p: ConnectorDownloadProgress) => void
+  onProgress?: (p: ConnectorDownloadProgress) => void,
 ): Promise<ConnectorDownloadSuccess | ConnectorDownloadFailure> {
   try {
     onProgress?.({ percent: 2, label: 'Iniciando descarga en tu PC...' });
@@ -348,7 +348,7 @@ export function buildWindowsConnectorScript(token: string, origin: string): stri
     'set "SELF_BAT=%~f0"',
     'set "BRIDGE_DIR=%LOCALAPPDATA%\\ShortStudioConnector"',
     'if not exist "%BRIDGE_DIR%" mkdir "%BRIDGE_DIR%"',
-    'powershell -NoProfile -ExecutionPolicy Bypass -Command "$c=[IO.File]::ReadAllText($env:SELF_BAT,[Text.Encoding]::UTF8);$m=\'#___PS_\'+\'START___\';$i=$c.IndexOf($m);if($i -lt 0){throw \'Bloque PowerShell no encontrado\'};[IO.File]::WriteAllText((Join-Path $env:BRIDGE_DIR \'bridge.ps1\'),$c.Substring($i),[Text.Encoding]::UTF8)"',
+    "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$c=[IO.File]::ReadAllText($env:SELF_BAT,[Text.Encoding]::UTF8);$m='#___PS_'+'START___';$i=$c.IndexOf($m);if($i -lt 0){throw 'Bloque PowerShell no encontrado'};[IO.File]::WriteAllText((Join-Path $env:BRIDGE_DIR 'bridge.ps1'),$c.Substring($i),[Text.Encoding]::UTF8)\"",
     'if errorlevel 1 (',
     '  echo.',
     '  echo [ERROR] No se pudo preparar el conector local.',

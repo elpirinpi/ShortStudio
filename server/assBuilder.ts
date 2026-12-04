@@ -89,7 +89,7 @@ function mapCueToOutputRange(
   cueStart: number,
   cueEnd: number,
   segments: AssSpeechSegment[],
-  speed: number
+  speed: number,
 ): { start: number; end: number } | null {
   let outStart: number | null = null;
   let outEnd: number | null = null;
@@ -113,10 +113,7 @@ function mapCueToOutputRange(
   return { start: outStart, end: outEnd };
 }
 
-export function buildAssSubtitles(
-  cues: AssSubtitleCue[],
-  settings: AssBuilderSettings
-): string {
+export function buildAssSubtitles(cues: AssSubtitleCue[], settings: AssBuilderSettings): string {
   const speed = Math.max(0.25, Math.min(4, settings.speed || 1));
   const trimStart = Math.max(0, settings.trimStart);
   const trimEnd = Math.max(trimStart + 0.1, settings.trimEnd);
@@ -136,15 +133,19 @@ export function buildAssSubtitles(
 
   const primary = hexToAssColor(settings.subColor, '00');
   const outline = hexToAssColor(settings.subStrokeColor, '00');
-  const backAlpha = settings.subBgMode === 'line-box' || settings.subBgMode === 'glass-card' ? '33' : '80';
+  const backAlpha =
+    settings.subBgMode === 'line-box' || settings.subBgMode === 'glass-card' ? '33' : '80';
   const back = hexToAssColor(settings.subBgColor, backAlpha);
-  const borderStyle = settings.subBgMode === 'line-box' || settings.subBgMode === 'glass-card' ? 3 : 1;
+  const borderStyle =
+    settings.subBgMode === 'line-box' || settings.subBgMode === 'glass-card' ? 3 : 1;
   const outlinePx = Math.max(0, Math.min(12, Math.round((settings.subStroke || 0) * 0.35)));
   const shadowPx = Math.max(0, Math.min(6, Math.round((settings.subShadow || 0) * 0.18)));
   const fontSize = Math.max(24, Math.min(120, Math.round(settings.subSize || 64)));
 
   const centerX = Math.round(settings.width / 2);
-  const posY = Math.round((Math.max(10, Math.min(92, settings.subY || 68)) / 100) * settings.height);
+  const posY = Math.round(
+    (Math.max(10, Math.min(92, settings.subY || 68)) / 100) * settings.height,
+  );
 
   // Top Hook Banner Style
   const hook = settings.hook;
@@ -154,22 +155,20 @@ export function buildAssSubtitles(
     hookStyleMode === 'dark-neon'
       ? hook?.bgColor || '#0f172a'
       : hookStyleMode === 'red-hook'
-      ? hook?.bgColor || '#e11d48'
-      : hookStyleMode === 'white-box'
-      ? hook?.bgColor || '#ffffff'
-      : '#000000';
+        ? hook?.bgColor || '#e11d48'
+        : hookStyleMode === 'white-box'
+          ? hook?.bgColor || '#ffffff'
+          : '#000000';
   const hookTxtHex =
-    hookStyleMode === 'white-box'
-      ? hook?.textColor || '#0f172a'
-      : hook?.textColor || '#ffffff';
+    hookStyleMode === 'white-box' ? hook?.textColor || '#0f172a' : hook?.textColor || '#ffffff';
   const hookPrimary = hexToAssColor(hookTxtHex, '00');
   const hookBack = hexToAssColor(hookBgHex, hookStyleMode === 'minimal-clean' ? 'FF' : '08');
   const hookOutlineCol =
     hookStyleMode === 'dark-neon'
       ? hexToAssColor('#22d3ee', '00')
       : hookStyleMode === 'minimal-clean'
-      ? hexToAssColor('#000000', '00')
-      : hexToAssColor(hookBgHex, '08');
+        ? hexToAssColor('#000000', '00')
+        : hexToAssColor(hookBgHex, '08');
   const hookBorderStyle = hookStyleMode === 'minimal-clean' ? 1 : 3;
   const hookOutlinePx = hookStyleMode === 'minimal-clean' ? 5 : 16;
   const hookFontSize = Math.round(settings.width * 0.044);
@@ -201,7 +200,7 @@ export function buildAssSubtitles(
         : totalOutDuration;
     const hookText = escapeAssText(hook.text.trim());
     events.push(
-      `Dialogue: 2,0:00:00.00,${formatAssTime(Math.max(0.4, durCap))},Hook,,0,0,0,,{\\an5\\pos(${centerX},${hookY})\\fad(160,180)}${hookText}`
+      `Dialogue: 2,0:00:00.00,${formatAssTime(Math.max(0.4, durCap))},Hook,,0,0,0,,{\\an5\\pos(${centerX},${hookY})\\fad(160,180)}${hookText}`,
     );
   }
 
@@ -212,7 +211,7 @@ export function buildAssSubtitles(
     const body = formatCueInlineText(cue.text, settings);
     if (!body.trim()) continue;
     events.push(
-      `Dialogue: 0,${formatAssTime(mapped.start)},${formatAssTime(mapped.end)},Default,,0,0,0,,{\\an5\\pos(${centerX},${posY})}${body}`
+      `Dialogue: 0,${formatAssTime(mapped.start)},${formatAssTime(mapped.end)},Default,,0,0,0,,{\\an5\\pos(${centerX},${posY})}${body}`,
     );
   }
 

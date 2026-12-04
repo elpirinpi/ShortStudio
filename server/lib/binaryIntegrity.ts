@@ -80,7 +80,7 @@ async function writeRegistry(binDir: string, registry: Record<string, string>): 
     await fs.promises.writeFile(
       registryPath(binDir),
       `${JSON.stringify(registry, null, 2)}\n`,
-      'utf8'
+      'utf8',
     );
   } catch (err) {
     logger.warn({ err, binDir }, 'No se pudo guardar el registro de hashes de binarios');
@@ -102,13 +102,13 @@ function expectedHashFromEnv(name: KnownBinary): string | null {
 export async function recordBinaryHash(
   name: KnownBinary,
   filePath: string,
-  binDir: string
+  binDir: string,
 ): Promise<string> {
   const digest = await computeFileSha256(filePath);
   const expected = expectedHashFromEnv(name);
   if (expected && expected !== digest) {
     throw new BinaryIntegrityError(
-      `El hash SHA-256 de ${name} no coincide con el esperado (${ENV_HASH_VARS[name]}). El binario no se ejecutará.`
+      `El hash SHA-256 de ${name} no coincide con el esperado (${ENV_HASH_VARS[name]}). El binario no se ejecutará.`,
     );
   }
   const registry = await readRegistry(binDir);
@@ -127,7 +127,7 @@ export async function recordBinaryHash(
 export async function verifyBinaryIntegrity(
   name: KnownBinary,
   filePath: string,
-  binDir: string
+  binDir: string,
 ): Promise<boolean> {
   if (!fs.existsSync(filePath)) return false;
   const digest = await computeFileSha256(filePath);
@@ -137,7 +137,7 @@ export async function verifyBinaryIntegrity(
     if (expected !== digest) {
       logger.error(
         { binary: name, expected, actual: digest },
-        'Hash de binario no coincide con el esperado del entorno'
+        'Hash de binario no coincide con el esperado del entorno',
       );
       return false;
     }
@@ -155,7 +155,7 @@ export async function verifyBinaryIntegrity(
   if (recorded !== digest) {
     logger.error(
       { binary: name, expected: recorded, actual: digest },
-      'Hash de binario no coincide con el registrado: posible sustitución o corrupción'
+      'Hash de binario no coincide con el registrado: posible sustitución o corrupción',
     );
     return false;
   }

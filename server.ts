@@ -64,7 +64,6 @@ export async function startServer(options: StartServerOptions = {}) {
     });
   });
 
-
   registerLocalMediaRoutes(app);
   registerAudioPeaksRoutes(app);
   registerImportUrlRoutes(app);
@@ -84,9 +83,7 @@ export async function startServer(options: StartServerOptions = {}) {
     app.use(vite.middlewares);
   } else {
     const distDir =
-      options.distDir ||
-      process.env.SHORTSTUDIO_DIST_DIR ||
-      path.resolve(process.cwd(), 'dist');
+      options.distDir || process.env.SHORTSTUDIO_DIST_DIR || path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.join(distDir, 'index.html'));

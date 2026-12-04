@@ -1,4 +1,12 @@
-import { Download, ExternalLink, FolderOpen, LoaderCircle, RefreshCw, Sparkles, X } from 'lucide-react';
+import {
+  Download,
+  ExternalLink,
+  FolderOpen,
+  LoaderCircle,
+  RefreshCw,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { DesktopUpdateState } from '../types/desktop';
 
@@ -55,8 +63,9 @@ export function UpdateBanner({
           )}
           {updateState.status === 'downloading' && (
             <span>
-              Descargando actualización <strong className="text-white">v{updateState.latestVersion}</strong>{' '}
-              ({updateState.progress}%)...
+              Descargando actualización{' '}
+              <strong className="text-white">v{updateState.latestVersion}</strong> (
+              {updateState.progress}%)...
             </span>
           )}
           {updateState.status === 'downloaded' && (

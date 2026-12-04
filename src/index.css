@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /*
  * Fuentes de clases explícitas: la detección automática de Tailwind v4
@@ -13,7 +13,11 @@
 @layer base {
   :root {
     color-scheme: dark;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family:
+      'Plus Jakarta Sans',
+      system-ui,
+      -apple-system,
+      sans-serif;
     --bg-canvas: #0b0d12;
     --bg-surface: #12151c;
     --bg-elevated: #181c25;
@@ -68,7 +72,7 @@
 }
 
 /* Studio Cobalt range sliders */
-input[type="range"] {
+input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
@@ -79,7 +83,7 @@ input[type="range"] {
   cursor: pointer;
 }
 
-input[type="range"]::-webkit-slider-thumb {
+input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 14px;
@@ -88,15 +92,17 @@ input[type="range"]::-webkit-slider-thumb {
   background: #2563eb;
   border: 2px solid #dbeafe;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    background-color 0.12s ease;
 }
 
-input[type="range"]::-webkit-slider-thumb:hover {
+input[type='range']::-webkit-slider-thumb:hover {
   transform: scale(1.12);
   background: #3b82f6;
 }
 
-input[type="range"]::-moz-range-thumb {
+input[type='range']::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 50%;

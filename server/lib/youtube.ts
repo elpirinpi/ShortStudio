@@ -79,7 +79,7 @@ export function isBlockedHost(hostname: string): boolean {
 }
 
 export function validateExternalUrl(
-  rawUrl: string
+  rawUrl: string,
 ): { ok: true; url: URL } | { ok: false; status: number; error: string } {
   let parsed: URL;
   try {
@@ -123,7 +123,7 @@ export async function fetchYouTubeOEmbed(videoId: string): Promise<YouTubeOEmbed
   try {
     const res = await fetch(
       `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`,
-      { signal: AbortSignal.timeout(6000) }
+      { signal: AbortSignal.timeout(6000) },
     );
     if (!res.ok) return fallback;
     const data = (await res.json()) as {
@@ -172,7 +172,7 @@ export async function runYtDlpDownload(
   targetUrl: string,
   extraArgs: string[] = [],
   onProgress?: (percent: number, label: string) => void,
-  control?: YtDlpControl
+  control?: YtDlpControl,
 ): Promise<YtDlpResult | YtDlpError> {
   if (control?.signal?.aborted) {
     return { ok: false, reason: 'Descarga cancelada por el usuario.' };
@@ -353,11 +353,10 @@ export async function runYtDlpDownload(
                 : Math.round(78 + (clamped / 100) * 15);
             highestPct = Math.max(highestPct, Math.min(93, mapped));
             const speedTxt = formatBytesPerSec(rawSpeed || '');
-            const phaseLabel =
-              streamCount <= 1 ? 'Descargando video' : 'Descargando audio';
+            const phaseLabel = streamCount <= 1 ? 'Descargando video' : 'Descargando audio';
             onProgress?.(
               highestPct,
-              `${phaseLabel}... ${Math.round(clamped)}%${speedTxt ? ` (${speedTxt})` : ''}`
+              `${phaseLabel}... ${Math.round(clamped)}%${speedTxt ? ` (${speedTxt})` : ''}`,
             );
           }
           return;
@@ -420,7 +419,9 @@ export async function runYtDlpDownload(
           .filter((l) => l.startsWith('ERROR:'))
           .join(' ')
           .replace(/See\s+https?:\/\/\S+.*$/i, '')
-          .trim() || stderr.trim() || `yt-dlp terminó con código ${exitCode}.`;
+          .trim() ||
+        stderr.trim() ||
+        `yt-dlp terminó con código ${exitCode}.`;
       await cleanup();
       return { ok: false, reason: cleanReason };
     }
@@ -444,7 +445,7 @@ export async function runYtDlpDownload(
     ) {
       const entries = await fs.promises.readdir(workDir);
       const mediaFiles = entries.filter(
-        (name) => /\.(mp4|webm|mkv|mov|m4v)$/i.test(name) && !isPartialFormatFile(name)
+        (name) => /\.(mp4|webm|mkv|mov|m4v)$/i.test(name) && !isPartialFormatFile(name),
       );
       // Prefer the merged output file (clip.mp4) over any other candidate.
       const mediaFile =
@@ -489,8 +490,7 @@ export async function runYtDlpDownload(
       await cleanup();
       return {
         ok: false,
-        reason:
-          'No se encontro ffprobe junto a FFmpeg para verificar el audio de la descarga.',
+        reason: 'No se encontro ffprobe junto a FFmpeg para verificar el audio de la descarga.',
       };
     }
     if (exitCode !== 0 && !audioVerified) {
@@ -501,7 +501,9 @@ export async function runYtDlpDownload(
           .filter((l) => l.startsWith('ERROR:'))
           .join(' ')
           .replace(/See\s+https?:\/\/\S+.*$/i, '')
-          .trim() || stderr.trim() || `yt-dlp terminó con código ${exitCode}.`;
+          .trim() ||
+        stderr.trim() ||
+        `yt-dlp terminó con código ${exitCode}.`;
       await cleanup();
       return { ok: false, reason: cleanReason };
     }
@@ -534,7 +536,7 @@ export async function streamYtDlpResult(
   res: Response,
   result: YtDlpResult,
   sourceLabel?: string,
-  savedPcPath?: string
+  savedPcPath?: string,
 ) {
   try {
     const stat = await fs.promises.stat(result.filePath);
@@ -557,7 +559,11 @@ function getClientUserAgent(client: ClientCandidate): string {
   return BROWSER_UA;
 }
 
-export async function downloadStreamToFile(url: string, destPath: string, userAgent: string): Promise<void> {
+export async function downloadStreamToFile(
+  url: string,
+  destPath: string,
+  userAgent: string,
+): Promise<void> {
   const res = await fetch(url, {
     headers: {
       'User-Agent': userAgent,
@@ -573,7 +579,9 @@ export async function downloadStreamToFile(url: string, destPath: string, userAg
   if (len > MAX_VIDEO_BYTES) {
     throw new Error('El video supera el límite de 450 MB.');
   }
-  const nodeStream = Readable.fromWeb(res.body as unknown as import('node:stream/web').ReadableStream);
+  const nodeStream = Readable.fromWeb(
+    res.body as unknown as import('node:stream/web').ReadableStream,
+  );
   await pipeline(nodeStream, fs.createWriteStream(destPath));
 }
 
@@ -625,7 +633,7 @@ export async function handleYouTubeImport(res: Response, rawUrl: string, videoId
         }
 
         const muxed = (info.streaming_data?.formats || []).filter(
-          (f) => f.has_video && f.has_audio && f.mime_type?.includes('mp4')
+          (f) => f.has_video && f.has_audio && f.mime_type?.includes('mp4'),
         );
         muxed.sort((a, b) => (b.height || 0) - (a.height || 0));
         const bestMuxed = muxed.find((f) => (f.height || 0) <= 720) || muxed[0];
@@ -649,7 +657,7 @@ export async function handleYouTubeImport(res: Response, rawUrl: string, videoId
               if (len) res.setHeader('Content-Length', len);
 
               const nodeStream = Readable.fromWeb(
-                upstream.body as unknown as import('node:stream/web').ReadableStream
+                upstream.body as unknown as import('node:stream/web').ReadableStream,
               );
               await pipeline(nodeStream, res);
               return;
@@ -663,7 +671,7 @@ export async function handleYouTubeImport(res: Response, rawUrl: string, videoId
             (f) =>
               f.has_video &&
               !f.has_audio &&
-              (f.mime_type?.includes('video/mp4') || f.mime_type?.includes('avc1'))
+              (f.mime_type?.includes('video/mp4') || f.mime_type?.includes('avc1')),
           )
           .sort((a, b) => (b.height || 0) - (a.height || 0));
         const bestVideo = videoFormats.find((f) => (f.height || 0) <= 1080) || videoFormats[0];
@@ -747,7 +755,7 @@ export async function handleYouTubeImport(res: Response, rawUrl: string, videoId
 export async function fetchDirectOrYtDlpProxy(
   res: Response,
   rawUrl: string,
-  depth = 0
+  depth = 0,
 ): Promise<void> {
   if (depth > 2) {
     res.status(422).json({ error: 'No se encontró un archivo de video reproducible en esa URL.' });
@@ -794,8 +802,12 @@ export async function fetchDirectOrYtDlpProxy(
   if (contentType.includes('text/html') || contentType.includes('application/xhtml')) {
     const html = await upstream.text();
     const ogMatch =
-      html.match(/<meta[^>]+property=["']og:video(?::secure_url|:url)?["'][^>]+content=["']([^"']+)["']/i) ||
-      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video(?::secure_url|:url)?["']/i) ||
+      html.match(
+        /<meta[^>]+property=["']og:video(?::secure_url|:url)?["'][^>]+content=["']([^"']+)["']/i,
+      ) ||
+      html.match(
+        /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:video(?::secure_url|:url)?["']/i,
+      ) ||
       html.match(/<video[^>]+src=["']([^"']+)["']/i) ||
       html.match(/<source[^>]+src=["']([^"']+)["']/i);
 
@@ -830,7 +842,7 @@ export async function fetchDirectOrYtDlpProxy(
   if (len > 0) res.setHeader('Content-Length', String(len));
 
   const nodeStream = Readable.fromWeb(
-    upstream.body as unknown as import('node:stream/web').ReadableStream
+    upstream.body as unknown as import('node:stream/web').ReadableStream,
   );
   await pipeline(nodeStream, res);
 }
@@ -848,15 +860,15 @@ export function sanitizeDownloadFilename(rawTitle: string): string {
 export async function copyDownloadToPcFolder(
   sourceFilePath: string,
   rawTitle: string,
-  mimeType: string
+  mimeType: string,
 ): Promise<string | undefined> {
   if (!IS_WINDOWS) return undefined;
   try {
     const ext = mimeType.includes('webm')
       ? '.webm'
       : mimeType.includes('quicktime')
-      ? '.mov'
-      : '.mp4';
+        ? '.mov'
+        : '.mp4';
     const baseDir = path.join(os.homedir(), 'Downloads', 'ShortStudio');
     await fs.promises.mkdir(baseDir, { recursive: true });
     const safeTitle = sanitizeDownloadFilename(rawTitle);

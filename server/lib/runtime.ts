@@ -1,11 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  forgetBinaryHash,
-  recordBinaryHash,
-  verifyBinaryIntegrity,
-} from './binaryIntegrity.ts';
+import { forgetBinaryHash, recordBinaryHash, verifyBinaryIntegrity } from './binaryIntegrity.ts';
 import { runProcess } from './processRunner.ts';
 
 /**
@@ -36,7 +32,8 @@ const DENO_WIN_ZIP_URL =
 
 export const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
-export const IOS_UA = 'com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X)';
+export const IOS_UA =
+  'com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X)';
 export const ANDROID_UA = 'com.google.android.youtube/19.29.37 (Linux; U; Android 14) gzip';
 
 export type ClientCandidate = 'IOS' | 'ANDROID_VR' | 'ANDROID' | 'TV' | 'WEB';
@@ -98,9 +95,7 @@ export async function ensureYtDlp(forceRefresh = false): Promise<string> {
     ...(resourcesPath ? [path.join(resourcesPath, 'bin', binName)] : []),
     path.resolve(process.cwd(), 'bin', binName),
     ...(IS_WINDOWS
-      ? [
-          path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'ShortStudioConnector', 'yt-dlp.exe'),
-        ]
+      ? [path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'ShortStudioConnector', 'yt-dlp.exe')]
       : ['/usr/local/bin/yt-dlp', '/usr/bin/yt-dlp']),
     path.join(os.tmpdir(), binName),
   ];
@@ -172,7 +167,6 @@ export async function refreshYtDlp(): Promise<string> {
   return ensureYtDlp(true);
 }
 
-
 async function extractZipWindows(zipPath: string, destDir: string): Promise<boolean> {
   try {
     await fs.promises.mkdir(destDir, { recursive: true });
@@ -199,7 +193,7 @@ async function extractZipWindows(zipPath: string, destDir: string): Promise<bool
         '-Command',
         `Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${destDir.replace(/'/g, "''")}' -Force`,
       ],
-      { timeoutMs: 180000 }
+      { timeoutMs: 180000 },
     );
     return true;
   } catch {
@@ -253,7 +247,7 @@ export function resolveFfprobePathSync(ffmpegPath?: string | null): string | nul
   candidates.push(path.resolve(process.cwd(), 'bin', binName));
   if (IS_WINDOWS) {
     candidates.push(
-      path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'ShortStudioConnector', binName)
+      path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'ShortStudioConnector', binName),
     );
   } else {
     candidates.push('/usr/bin/ffprobe', '/usr/local/bin/ffprobe');
@@ -295,7 +289,7 @@ export async function resolveFfprobePath(ffmpegPath?: string | null): Promise<st
 // the binary actually runs: a corrupt ffmpeg.exe that merely exists on
 // disk is rejected so the caller can reinstall it automatically.
 export async function verifyFfmpegForMerge(
-  ffmpegPath: string
+  ffmpegPath: string,
 ): Promise<{ ffmpegPath: string; ffprobePath: string | null } | null> {
   if (ffmpegPath && ffmpegPath !== 'ffmpeg') {
     if (!fs.existsSync(ffmpegPath)) return null;
@@ -325,7 +319,7 @@ export async function fileHasAudioStream(ffprobePath: string, filePath: string):
         'csv=p=0',
         filePath,
       ],
-      { timeoutMs: 30000 }
+      { timeoutMs: 30000 },
     );
     return stdout.split(/\r?\n/).some((l) => l.trim() === 'audio');
   } catch {
@@ -346,9 +340,7 @@ function resolveFfmpegPathSync(): string | null {
     ...(resourcesPath ? [path.join(resourcesPath, 'bin', binName)] : []),
     path.resolve(process.cwd(), 'bin', binName),
     ...(IS_WINDOWS
-      ? [
-          path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'ShortStudioConnector', 'ffmpeg.exe'),
-        ]
+      ? [path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'ShortStudioConnector', 'ffmpeg.exe')]
       : ['/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg']),
   ];
 
@@ -377,7 +369,7 @@ export async function downloadToFile(
     idleTimeoutMs?: number;
     totalTimeoutMs?: number;
     onProgress?: (downloaded: number, total: number | null) => void;
-  }
+  },
 ): Promise<boolean> {
   const idleTimeoutMs = opts?.idleTimeoutMs ?? 90_000;
   const totalTimeoutMs = opts?.totalTimeoutMs ?? 600_000;
@@ -512,7 +504,7 @@ export async function ensureFfmpeg(opts?: EnsureRuntimeOptions): Promise<string>
             opts?.onLabel?.(`Descargando FFmpeg automaticamente... ${pct}%`);
           } else {
             opts?.onLabel?.(
-              `Descargando FFmpeg automaticamente... ${Math.round(downloaded / (1024 * 1024))} MB`
+              `Descargando FFmpeg automaticamente... ${Math.round(downloaded / (1024 * 1024))} MB`,
             );
           }
         },

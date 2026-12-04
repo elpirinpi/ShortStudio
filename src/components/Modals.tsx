@@ -192,7 +192,11 @@ interface BrowserSpeechRecognition {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onresult:
+    | ((e: {
+        results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+      }) => void)
+    | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
   start: () => void;
@@ -277,8 +281,8 @@ export function ScriptModal({ open, onClose, onGenerate }: ScriptModalProps) {
             Generar subtítulos desde guion o dictado
           </h3>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Pega tu texto o díctalo con tu micrófono para dividirlo automáticamente dentro del
-            rango de recorte actual.
+            Pega tu texto o díctalo con tu micrófono para dividirlo automáticamente dentro del rango
+            de recorte actual.
           </p>
         </div>
 
@@ -303,7 +307,11 @@ export function ScriptModal({ open, onClose, onGenerate }: ScriptModalProps) {
                   : 'bg-[#181c25] text-slate-200 hover:bg-[#222836]'
               }`}
             >
-              {dictating ? <Square className="w-3 h-3 fill-current" /> : <Mic className="w-3.5 h-3.5 text-blue-400" />}
+              {dictating ? (
+                <Square className="w-3 h-3 fill-current" />
+              ) : (
+                <Mic className="w-3.5 h-3.5 text-blue-400" />
+              )}
               <span>{dictating ? 'Detener Dictado' : 'Dictar con Micrófono'}</span>
             </button>
           </div>
@@ -404,7 +412,7 @@ export function BatchExportModal({
 }: BatchExportModalProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [engine, setEngine] = useState<'ffmpeg-fast' | 'mp4-h264'>(
-    isDemo ? 'mp4-h264' : 'ffmpeg-fast'
+    isDemo ? 'mp4-h264' : 'ffmpeg-fast',
   );
 
   useEffect(() => {
@@ -422,7 +430,7 @@ export function BatchExportModal({
   };
   const toggleOne = (id: string) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 

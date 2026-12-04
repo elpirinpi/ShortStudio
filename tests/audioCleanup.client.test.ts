@@ -116,9 +116,9 @@ describe('subtractCutsFromSegments', () => {
   });
 
   it('descarta los restos más cortos que el mínimo', () => {
-    expect(
-      subtractCutsFromSegments([{ start: 0, end: 5 }], [{ start: 0.05, end: 4 }])
-    ).toEqual([{ start: 4, end: 5 }]);
+    expect(subtractCutsFromSegments([{ start: 0, end: 5 }], [{ start: 0.05, end: 4 }])).toEqual([
+      { start: 4, end: 5 },
+    ]);
   });
 
   it('sin cortes válidos devuelve una copia de los segmentos', () => {
@@ -135,8 +135,8 @@ describe('subtractCutsFromSegments', () => {
         [
           { start: 7, end: 8 },
           { start: 2, end: 3 },
-        ]
-      )
+        ],
+      ),
     ).toEqual([
       { start: 0, end: 2 },
       { start: 3, end: 7 },

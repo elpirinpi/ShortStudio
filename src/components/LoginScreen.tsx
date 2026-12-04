@@ -119,9 +119,8 @@ export function LoginScreen() {
           'PasswordCredential' in window &&
           navigator.credentials?.store
         ) {
-          const Ctor = (
-            window as unknown as { PasswordCredential?: BrowserPasswordCredentialCtor }
-          ).PasswordCredential;
+          const Ctor = (window as unknown as { PasswordCredential?: BrowserPasswordCredentialCtor })
+            .PasswordCredential;
           if (Ctor) {
             const cred = new Ctor({ id: cleanEmail, password: rawPassword, name: cleanEmail });
             await navigator.credentials.store(cred).catch(() => {});
@@ -172,9 +171,7 @@ export function LoginScreen() {
         if (error) {
           setErrorMsg(translateSupabaseError(error.message));
         } else {
-          setSuccessMsg(
-            'Te enviamos un enlace de recuperación a tu correo electrónico.'
-          );
+          setSuccessMsg('Te enviamos un enlace de recuperación a tu correo electrónico.');
           setMode('login');
         }
       } else if (mode === 'signup') {
@@ -190,9 +187,7 @@ export function LoginScreen() {
         if (error) {
           setErrorMsg(translateSupabaseError(error.message));
         } else {
-          setSuccessMsg(
-            signupSuccessMessage(signupOutcomeFromResult(Boolean(data.session)))
-          );
+          setSuccessMsg(signupSuccessMessage(signupOutcomeFromResult(Boolean(data.session))));
           setPassword('');
         }
       } else {
@@ -208,7 +203,9 @@ export function LoginScreen() {
       }
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? translateSupabaseError(err.message) : 'No se pudo conectar con Supabase.'
+        err instanceof Error
+          ? translateSupabaseError(err.message)
+          : 'No se pudo conectar con Supabase.',
       );
     } finally {
       setLoading(false);
@@ -225,12 +222,8 @@ export function LoginScreen() {
               <Film className="w-5 h-5 text-indigo-400" />
             </div>
             <div>
-              <p className="text-base font-bold tracking-tight text-white">
-                KellyClipAi Studio
-              </p>
-              <p className="text-[11px] text-slate-400">
-                Tu estudio de clips verticales 9:16
-              </p>
+              <p className="text-base font-bold tracking-tight text-white">KellyClipAi Studio</p>
+              <p className="text-[11px] text-slate-400">Tu estudio de clips verticales 9:16</p>
             </div>
           </div>
 
@@ -240,8 +233,8 @@ export function LoginScreen() {
               <span className="text-indigo-400">subtítulos automáticos</span>
             </h2>
             <p className="text-sm leading-relaxed text-slate-400">
-              Importa, recorta, subtitula y exporta sin salir de la app. El
-              acabado profesional que tus Shorts, TikTok y Reels necesitan.
+              Importa, recorta, subtitula y exporta sin salir de la app. El acabado profesional que
+              tus Shorts, TikTok y Reels necesitan.
             </p>
           </div>
 
@@ -256,9 +249,8 @@ export function LoginScreen() {
                 </div>
               </div>
               <p className="absolute inset-x-3 bottom-4 text-center text-[11px] font-bold leading-snug text-white">
-                ESTO CAMBIA{' '}
-                <span className="rounded bg-yellow-400 px-1 text-black">TODO</span>{' '}
-                EN TUS VÍDEOS
+                ESTO CAMBIA <span className="rounded bg-yellow-400 px-1 text-black">TODO</span> EN
+                TUS VÍDEOS
               </p>
             </div>
             <ul className="space-y-3 text-sm text-slate-300">
@@ -285,9 +277,7 @@ export function LoginScreen() {
               <Film className="w-5 h-5 text-indigo-400" />
             </div>
             <div className="space-y-1">
-              <h1 className="text-xl font-bold tracking-tight text-white">
-                KellyClipAi Studio
-              </h1>
+              <h1 className="text-xl font-bold tracking-tight text-white">KellyClipAi Studio</h1>
               <p className="text-xs text-slate-400">
                 Inicia sesión con tu cuenta de Supabase para acceder al estudio 9:16
               </p>
@@ -295,9 +285,9 @@ export function LoginScreen() {
           </div>
 
           <p className="text-center text-[11px] leading-relaxed text-slate-500">
-            Acceso controlado: puedes crear tu cuenta aquí, pero quedará
-            pendiente hasta que la administración la apruebe. Tu contraseña
-            queda cifrada: nadie puede verla, ni siquiera la administración.
+            Acceso controlado: puedes crear tu cuenta aquí, pero quedará pendiente hasta que la
+            administración la apruebe. Tu contraseña queda cifrada: nadie puede verla, ni siquiera
+            la administración.
           </p>
 
           {mode !== 'reset' && (

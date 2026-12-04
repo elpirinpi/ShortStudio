@@ -7,5 +7,7 @@ describe('biblioteca privada', () => {
     expect(a).not.toBe(libraryName('00000000-0000-4000-8000-000000000002'));
     expect(a).not.toBe('kellyclip_studio_v1');
   });
-  it('no abre una biblioteca sin sesión', async () => { await expect(getAllProjects()).rejects.toThrow('Inicia sesión'); });
+  it('no abre una biblioteca sin sesión', async () => {
+    await expect(getAllProjects()).rejects.toThrow('Inicia sesión');
+  });
 });

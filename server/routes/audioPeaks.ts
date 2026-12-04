@@ -12,7 +12,7 @@ import { resolveLocalMediaPaths } from './localMedia.ts';
 export const extractAudioPeaksFromFile = async (
   ffmpegBin: string,
   inputPath: string,
-  numBins = 360
+  numBins = 360,
 ): Promise<{
   durationSec: number;
   peaks: number[];
@@ -32,8 +32,21 @@ export const extractAudioPeaksFromFile = async (
   await new Promise<void>((resolve, reject) => {
     const proc = spawnProcess(
       ffmpegBin,
-      ['-v', 'error', '-i', inputPath, '-vn', '-ac', '1', '-ar', String(SAMPLE_RATE), '-f', 's16le', 'pipe:1'],
-      { stdio: ['ignore', 'pipe', 'pipe'], timeoutMs: 120_000 }
+      [
+        '-v',
+        'error',
+        '-i',
+        inputPath,
+        '-vn',
+        '-ac',
+        '1',
+        '-ar',
+        String(SAMPLE_RATE),
+        '-f',
+        's16le',
+        'pipe:1',
+      ],
+      { stdio: ['ignore', 'pipe', 'pipe'], timeoutMs: 120_000 },
     );
 
     let pending: Buffer = Buffer.alloc(0);
@@ -133,26 +146,26 @@ export const extractAudioPeaksFromFile = async (
 };
 
 export function registerAudioPeaksRoutes(app: Express): void {
-app.post('/api/audio-peaks', async (req: Request, res: Response) => {
-  const body = (req.body || {}) as { mediaId?: string; numBins?: number };
-  const mediaId = String(body.mediaId || '').trim();
-  const paths = resolveLocalMediaPaths(mediaId);
-  if (!paths || !fs.existsSync(paths.binPath)) {
-    res.status(404).json({ error: 'Video local no encontrado en disco.' });
-    return;
-  }
+  app.post('/api/audio-peaks', async (req: Request, res: Response) => {
+    const body = (req.body || {}) as { mediaId?: string; numBins?: number };
+    const mediaId = String(body.mediaId || '').trim();
+    const paths = resolveLocalMediaPaths(mediaId);
+    if (!paths || !fs.existsSync(paths.binPath)) {
+      res.status(404).json({ error: 'Video local no encontrado en disco.' });
+      return;
+    }
 
-  try {
-    const ffmpegBin = await ensureFfmpeg();
-    const result = await extractAudioPeaksFromFile(ffmpegBin, paths.binPath, body.numBins);
-    res.json(result);
-  } catch (err) {
-    res.status(500).json({
-      error:
-        err instanceof Error
-          ? `Error analizando onda de audio: ${err.message}`
-          : 'No se pudo analizar la onda de audio.',
-    });
-  }
-});
+    try {
+      const ffmpegBin = await ensureFfmpeg();
+      const result = await extractAudioPeaksFromFile(ffmpegBin, paths.binPath, body.numBins);
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({
+        error:
+          err instanceof Error
+            ? `Error analizando onda de audio: ${err.message}`
+            : 'No se pudo analizar la onda de audio.',
+      });
+    }
+  });
 }

@@ -30,7 +30,7 @@ function drawRoundedRectPath(
   y: number,
   w: number,
   h: number,
-  r: number
+  r: number,
 ) {
   const radius = Math.min(r, w / 2, h / 2);
   c.beginPath();
@@ -46,12 +46,7 @@ function drawRoundedRectPath(
   c.closePath();
 }
 
-function drawDemoSource(
-  targetCtx: CanvasRenderingContext2D,
-  tw: number,
-  th: number,
-  t: number
-) {
+function drawDemoSource(targetCtx: CanvasRenderingContext2D, tw: number, th: number, t: number) {
   const grad = targetCtx.createLinearGradient(0, 0, tw, th);
   const hue1 = (225 + t * 14) % 360;
   const hue2 = (340 + t * 12) % 360;
@@ -81,13 +76,7 @@ function drawDemoSource(
   for (let i = 0; i < 4; i++) {
     targetCtx.beginPath();
     const rad = 115 + i * 82 + Math.sin(t * 2.8 + i) * 16;
-    targetCtx.arc(
-      Math.cos(t * 1.3 + i) * 55,
-      Math.sin(t * 1.7 + i) * 35,
-      rad,
-      0,
-      Math.PI * 2
-    );
+    targetCtx.arc(Math.cos(t * 1.3 + i) * 55, Math.sin(t * 1.7 + i) * 35, rad, 0, Math.PI * 2);
     targetCtx.strokeStyle = `rgba(255,255,255,${0.2 - i * 0.035})`;
     targetCtx.lineWidth = 4;
     targetCtx.stroke();
@@ -150,11 +139,10 @@ function tokenizeWords(rawText: string): Array<{ word: string; emphasized: boole
 function buildBalancedLines(
   items: ParsedWord[],
   maxLineWidth: number,
-  spaceWidth: number
+  spaceWidth: number,
 ): Array<{ items: ParsedWord[]; width: number }> {
   const totalSingleWidth =
-    items.reduce((acc, item) => acc + item.width, 0) +
-    Math.max(0, items.length - 1) * spaceWidth;
+    items.reduce((acc, item) => acc + item.width, 0) + Math.max(0, items.length - 1) * spaceWidth;
 
   if (totalSingleWidth <= maxLineWidth || items.length <= 1) {
     return [{ items, width: totalSingleWidth }];
@@ -219,7 +207,7 @@ function drawSubtitles(
   ch: number,
   t: number,
   settings: EditorSettings,
-  subtitles: SubtitleCue[]
+  subtitles: SubtitleCue[],
 ) {
   const activeSub = subtitles.find((s) => t >= s.start && t <= s.end);
   if (!activeSub || !activeSub.text.trim()) return;
@@ -301,9 +289,7 @@ function drawSubtitles(
     ctx.shadowColor = 'rgba(0,0,0,0.45)';
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 8;
-    ctx.fillStyle = isGlass
-      ? hexToRgba(settings.subBgColor, 0.76)
-      : settings.subBgColor;
+    ctx.fillStyle = isGlass ? hexToRgba(settings.subBgColor, 0.76) : settings.subBgColor;
     drawRoundedRectPath(ctx, -boxW / 2, -boxH / 2, boxW, boxH, 24);
     ctx.fill();
 
@@ -362,14 +348,7 @@ function drawSubtitles(
         ctx.shadowBlur = 14;
         ctx.shadowOffsetY = 5;
         ctx.fillStyle = settings.subHighlight;
-        drawRoundedRectPath(
-          ctx,
-          x - padX,
-          wordY - padY,
-          item.width + padX * 2,
-          padY * 2,
-          18
-        );
+        drawRoundedRectPath(ctx, x - padX, wordY - padY, item.width + padX * 2, padY * 2, 18);
         ctx.fill();
         ctx.restore();
       }
@@ -427,7 +406,7 @@ export function computeTrackedPlacement(
   sw: number,
   sh: number,
   settings: EditorSettings,
-  currentTime: number
+  currentTime: number,
 ): TrackedPlacement {
   const zoom = settings.zoom / 100;
   const panX = settings.panX / 100;
@@ -481,7 +460,7 @@ export function computeTrackedPlacement(
       const trackShiftX = Math.max(-cw * 0.25, Math.min(cw * 0.25, dw * (0.5 - activeFace.x)));
       const trackShiftY = Math.max(
         -ch * 0.25,
-        Math.min(ch * 0.25, ch * (targetHeadroom - 0.5) + dh * (0.5 - activeFace.y))
+        Math.min(ch * 0.25, ch * (targetHeadroom - 0.5) + dh * (0.5 - activeFace.y)),
       );
       dx = (cw - dw) / 2 + trackShiftX + panX * cw * 0.15;
       dy = (ch - dh) / 2 + trackShiftY + panY * ch * 0.15;
@@ -538,7 +517,7 @@ export function renderEditorFrame({
     dx: number,
     dy: number,
     dw: number,
-    dh: number
+    dh: number,
   ) => {
     if (isDemo) {
       targetCtx.save();

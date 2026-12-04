@@ -11,12 +11,12 @@ async function getMediaPipeFaceDetector(): Promise<FaceDetector | null> {
   faceDetectorPromise = (async () => {
     try {
       const timeoutPromise = new Promise<null>((resolve) =>
-        window.setTimeout(() => resolve(null), 12_000)
+        window.setTimeout(() => resolve(null), 12_000),
       );
 
       const loadPromise = (async () => {
         const vision = await FilesetResolver.forVisionTasks(
-          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm'
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm',
         );
         try {
           return await FaceDetector.createFromOptions(vision, {
@@ -65,7 +65,7 @@ function detectFaceFallbackCV(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  prevPixels: Uint8ClampedArray | null
+  prevPixels: Uint8ClampedArray | null,
 ): { detection: RawDetection | null; pixels: Uint8ClampedArray } {
   const img = ctx.getImageData(0, 0, width, height);
   const data = img.data;
@@ -92,14 +92,7 @@ function detectFaceFallbackCV(
       const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
 
       const isSkin =
-        lum > 40 &&
-        lum < 245 &&
-        cb >= 77 &&
-        cb <= 127 &&
-        cr >= 133 &&
-        cr <= 175 &&
-        r > g &&
-        r > b;
+        lum > 40 && lum < 245 && cb >= 77 && cb <= 127 && cr >= 133 && cr <= 175 && r > g && r > b;
 
       let motion = 0;
       if (prevPixels) {
@@ -170,7 +163,7 @@ function detectFaceFallbackCV(
 
 function pickPrimaryFace(
   detections: RawDetection[],
-  prevPos: { x: number; y: number } | null
+  prevPos: { x: number; y: number } | null,
 ): RawDetection | null {
   if (detections.length === 0) return null;
   if (detections.length === 1) return detections[0];
@@ -187,10 +180,7 @@ function pickPrimaryFace(
       : 0.5;
 
     const rank =
-      det.confidence * 0.3 +
-      areaScore * 0.3 +
-      centralityScore * 0.15 +
-      continuityScore * 0.25;
+      det.confidence * 0.3 + areaScore * 0.3 + centralityScore * 0.15 + continuityScore * 0.25;
 
     if (rank > bestRank) {
       bestRank = rank;
@@ -234,7 +224,7 @@ interface PersonTrack {
  */
 export function buildSpeakerTrackKeyframes(
   samples: FaceSample[],
-  options: { isSpeech?: (time: number) => boolean; minHoldSec?: number } = {}
+  options: { isSpeech?: (time: number) => boolean; minHoldSec?: number } = {},
 ): FaceKeyframe[] {
   if (samples.length === 0) return [];
   const minHoldSec = options.minHoldSec ?? 1.2;
@@ -338,7 +328,7 @@ export function buildSpeakerTrackKeyframes(
               w: 0.16,
               h: 0.25,
               confidence: 0.2,
-            }
+            },
       );
       return;
     }
@@ -394,7 +384,7 @@ function mouthMotionScore(
   prev: Uint8ClampedArray | null,
   width: number,
   height: number,
-  det: RawDetection
+  det: RawDetection,
 ): number {
   if (!prev) return 0;
   const cx = det.x * width;
@@ -420,10 +410,7 @@ function mouthMotionScore(
   return n > 0 ? sum / n : 0;
 }
 
-export function smoothFaceKeyframes(
-  raw: FaceKeyframe[],
-  smoothingPct: number
-): FaceKeyframe[] {
+export function smoothFaceKeyframes(raw: FaceKeyframe[], smoothingPct: number): FaceKeyframe[] {
   if (raw.length === 0) return [];
   const alpha = Math.max(0.12, Math.min(0.95, 1 - (smoothingPct / 100) * 0.85));
   const deadzone = 0.012;
@@ -466,7 +453,7 @@ export function smoothFaceKeyframes(
 
 export function interpolateFaceAtTime(
   keyframes: FaceKeyframe[],
-  time: number
+  time: number,
 ): FaceKeyframe | null {
   if (!keyframes || keyframes.length === 0) return null;
   if (keyframes.length === 1 || time <= keyframes[0].time) {
@@ -661,7 +648,10 @@ export async function trackFacesInVideo(params: {
 
   try {
     await new Promise<void>((resolve, reject) => {
-      const tm = window.setTimeout(() => reject(new Error('Tiempo agotado cargando video')), 12_000);
+      const tm = window.setTimeout(
+        () => reject(new Error('Tiempo agotado cargando video')),
+        12_000,
+      );
       video.onloadeddata = () => {
         window.clearTimeout(tm);
         resolve();
@@ -791,10 +781,7 @@ export async function trackFacesInVideo(params: {
       }
 
       const pct = Math.round(10 + ((i + 1) / totalSamples) * 85);
-      onProgress?.(
-        pct,
-        `Rastreando rostro en fotograma ${i + 1} de ${totalSamples}...`
-      );
+      onProgress?.(pct, `Rastreando rostro en fotograma ${i + 1} de ${totalSamples}...`);
     }
   } finally {
     video.removeAttribute('src');

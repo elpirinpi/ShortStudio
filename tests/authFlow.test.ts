@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  signupOutcomeFromResult,
-  signupSuccessMessage,
-} from '../src/components/authFlow';
+import { signupOutcomeFromResult, signupSuccessMessage } from '../src/components/authFlow';
 
 describe('signupOutcomeFromResult', () => {
   it('con sesión activa el resultado es «session»', () => {

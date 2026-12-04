@@ -8,11 +8,7 @@ const candidateKeys = [
 ];
 
 function isPlaceholderKey(key: string): boolean {
-  return (
-    !key ||
-    key === 'MY_SUPABASE_ANON_KEY' ||
-    key === 'MY_SUPABASE_PUBLISHABLE_KEY'
-  );
+  return !key || key === 'MY_SUPABASE_ANON_KEY' || key === 'MY_SUPABASE_PUBLISHABLE_KEY';
 }
 
 function isSecretSupabaseKey(key: string): boolean {
@@ -47,7 +43,8 @@ function isValidSupabaseUrl(url: string): boolean {
 }
 
 export const hasSupabaseUrl = isValidSupabaseUrl(rawUrl);
-export const hasSecretSupabaseKeyOnly = !publicKey && usableKeys.some((k) => isSecretSupabaseKey(k));
+export const hasSecretSupabaseKeyOnly =
+  !publicKey && usableKeys.some((k) => isSecretSupabaseKey(k));
 export const hasSupabaseKey = Boolean(publicKey);
 
 export const isSupabaseConfigured = hasSupabaseUrl && hasSupabaseKey;
@@ -132,10 +129,11 @@ export async function fetchAccountApproval(userId: string): Promise<AccountAppro
   }
 }
 
-export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'tables-missing' | 'error' | 'offline';
+export type CloudSyncStatus =
+  'idle' | 'syncing' | 'synced' | 'tables-missing' | 'error' | 'offline';
 
 export async function checkCloudSyncHealth(
-  userId: string
+  userId: string,
 ): Promise<{ status: CloudSyncStatus; detail?: string }> {
   if (!supabase) return { status: 'offline', detail: 'Supabase no configurado.' };
   try {
@@ -153,7 +151,8 @@ export async function checkCloudSyncHealth(
       ) {
         return {
           status: 'tables-missing',
-          detail: 'Ejecuta supabase/schema.sql en el SQL Editor de tu proyecto Supabase para activar la sincronización.',
+          detail:
+            'Ejecuta supabase/schema.sql en el SQL Editor de tu proyecto Supabase para activar la sincronización.',
         };
       }
       return { status: 'error', detail: error.message };
@@ -176,9 +175,7 @@ export async function fetchCloudProjects(userId: string): Promise<ClipProject[]>
       .eq('user_id', userId)
       .order('updated_at', { ascending: false });
     if (error || !data) return [];
-    return data
-      .map((row) => row.data as ClipProject)
-      .filter((p) => Boolean(p && p.id));
+    return data.map((row) => row.data as ClipProject).filter((p) => Boolean(p && p.id));
   } catch {
     return [];
   }
@@ -201,11 +198,7 @@ export async function upsertCloudProject(userId: string, project: ClipProject): 
 export async function deleteCloudProject(userId: string, projectId: string): Promise<void> {
   if (!supabase) return;
   try {
-    await supabase
-      .from('shortstudio_projects')
-      .delete()
-      .eq('user_id', userId)
-      .eq('id', projectId);
+    await supabase.from('shortstudio_projects').delete().eq('user_id', userId).eq('id', projectId);
   } catch {
     // ignore
   }
@@ -220,18 +213,13 @@ export async function fetchCloudScheduledPosts(userId: string): Promise<Schedule
       .eq('user_id', userId)
       .order('scheduled_at', { ascending: true });
     if (error || !data) return [];
-    return data
-      .map((row) => row.data as ScheduledPost)
-      .filter((p) => Boolean(p && p.id));
+    return data.map((row) => row.data as ScheduledPost).filter((p) => Boolean(p && p.id));
   } catch {
     return [];
   }
 }
 
-export async function upsertCloudScheduledPost(
-  userId: string,
-  post: ScheduledPost
-): Promise<void> {
+export async function upsertCloudScheduledPost(userId: string, post: ScheduledPost): Promise<void> {
   if (!supabase) return;
   try {
     await supabase.from('shortstudio_scheduled_posts').upsert({
@@ -273,10 +261,7 @@ export async function fetchCloudAppSettings(userId: string): Promise<AppSettings
   }
 }
 
-export async function upsertCloudAppSettings(
-  userId: string,
-  settings: AppSettings
-): Promise<void> {
+export async function upsertCloudAppSettings(userId: string, settings: AppSettings): Promise<void> {
   if (!supabase) return;
   try {
     // Never sync ephemeral local PC connector tokens across different machines.
