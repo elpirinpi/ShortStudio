@@ -152,27 +152,29 @@ export function LeftSidebar(props: LeftSidebarProps) {
 
   return (
     <aside className="w-[316px] shrink-0 bg-[#12151c] border-r border-white/[0.06] flex flex-col min-h-0">
-      <div className="flex border-b border-white/[0.06] bg-[#0e1118]">
-        {(
-          [
-            { id: 'format', label: 'Encuadre' },
-            { id: 'subs', label: 'Subtítulos' },
-            { id: 'color', label: 'Color & Audio' },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => onTabChange(tab.id)}
-            className={`flex-1 py-3 px-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-              activeTab === tab.id
-                ? 'text-white border-blue-500 bg-[#12151c]'
-                : 'text-slate-400 border-transparent hover:text-slate-100'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="p-2 border-b border-white/[0.06] bg-[#0e1118]">
+        <div className="flex gap-1 bg-[#0b0d12] p-1 rounded-xl">
+          {(
+            [
+              { id: 'format', label: 'Encuadre' },
+              { id: 'subs', label: 'Subtítulos' },
+              { id: 'color', label: 'Color & Audio' },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onTabChange(tab.id)}
+              className={`flex-1 py-2 px-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === tab.id
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
