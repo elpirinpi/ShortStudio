@@ -75,7 +75,7 @@ jobs:
         run: |
           $ev=node -p "require('./electron/node_modules/electron/package.json').version"
           & '.\electron\node_modules\.bin\electron-builder.cmd' --projectDir admin --win portable --x64 --publish never "-c.electronVersion=$ev"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ShortStudio-Windows
           if-no-files-found: error
