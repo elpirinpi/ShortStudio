@@ -191,6 +191,9 @@ El workflow **`Build Windows EXE (ShortStudio + Admin)`**:
 Configura `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (o `VITE_SUPABASE_ANON_KEY`)
 en **Settings → Secrets and variables → Actions** para que el `.exe` incluya Supabase.
 
+> 🔏 **Firma de código (recomendada):** para quitar el aviso de SmartScreen, añade los secretos
+> `WIN_CSC_LINK` y `WIN_CSC_KEY_PASSWORD`. Ver [`docs/firma-codigo.md`](docs/firma-codigo.md).
+
 ---
 
 ## Estructura del proyecto

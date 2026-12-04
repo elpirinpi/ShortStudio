@@ -30,6 +30,10 @@ jobs:
       contents: write
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # Firma de código (opcional): define los secretos WIN_CSC_LINK (base64 del
+      # .pfx) y WIN_CSC_KEY_PASSWORD para que electron-builder firme los .exe.
+      WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+      WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
@@ -39,6 +43,14 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Comprobar configuracion de firma de codigo
+        shell: pwsh
+        run: |
+          if ($env:WIN_CSC_LINK) {
+            Write-Host 'Firma de codigo ACTIVADA (WIN_CSC_LINK presente).'
+          } else {
+            Write-Host '::warning::Firma de codigo DESACTIVADA: falta el secreto WIN_CSC_LINK. El .exe no estara firmado.'
+          }
       - name: Validate public project configuration and version
         shell: pwsh
         run: |
