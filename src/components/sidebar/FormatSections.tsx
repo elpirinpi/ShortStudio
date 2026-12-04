@@ -68,10 +68,10 @@ export function FormatSections(props: LeftSidebarProps) {
               key={mode.id}
               type="button"
               onClick={() => onUpdateSetting('fitMode', mode.id)}
-              className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              className={`py-1.5 px-1.5 rounded-lg text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 settings.fitMode === mode.id
                   ? 'bg-blue-600 text-white'
-                  : 'text-slate-400 hover:text-slate-100'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
               }`}
             >
               {mode.label}

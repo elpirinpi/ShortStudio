@@ -86,7 +86,13 @@ export function PreviewStage({
   };
 
   return (
-    <main className="flex-1 min-w-0 flex flex-col items-center justify-between py-3 px-4 bg-[#080a0e] relative">
+    <main
+      className="flex-1 min-w-0 flex flex-col items-center justify-between py-3 px-4 bg-[#0b0d12] relative"
+      style={{
+        backgroundImage:
+          'radial-gradient(120% 120% at 50% 0%, rgba(37,99,235,0.06), transparent 60%)',
+      }}
+    >
       {/* Safe Zone Guide Switcher */}
       <div className="flex items-center gap-1 bg-[#12151c]/95 border border-white/[0.07] p-1 rounded-xl z-10">
         <span className="text-[11px] font-medium text-slate-400 px-2.5 whitespace-nowrap">
