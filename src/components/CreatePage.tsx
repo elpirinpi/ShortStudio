@@ -209,7 +209,7 @@ export function CreatePage({
               }}
             />
 
-            {/* Drop Zone */}
+            {/* Drop Zone (Cobalt Pro 2.0) */}
             <div
               onDragOver={(e) => {
                 e.preventDefault();
@@ -222,42 +222,45 @@ export function CreatePage({
                 const file = e.dataTransfer.files?.[0];
                 if (file) onSelectFile(file);
               }}
-              className={`rounded-3xl border border-dashed p-10 text-center transition-colors flex flex-col items-center gap-4 ${
+              className={`rounded-2xl border border-dashed p-5 sm:p-6 transition-colors ${
                 dragging
                   ? 'border-blue-500 bg-blue-500/10'
-                  : 'border-white/[0.12] bg-[#12151c] hover:border-white/[0.2] hover:bg-[#141821]'
+                  : 'border-white/[0.12] bg-[#12151c] hover:border-white/[0.2]'
               }`}
             >
-              <div className="w-14 h-14 rounded-2xl bg-blue-500/10 flex items-center justify-center">
-                <Upload className="w-6 h-6 text-blue-400" />
-              </div>
-              <div className="space-y-1.5 max-w-sm">
-                <p className="text-base font-semibold text-white">
-                  Suelta el vídeo aquí o pega un enlace abajo
-                </p>
-                <p className="text-xs text-slate-400">
-                  Compatible con MP4, MOV y WebM. El archivo se guarda localmente en IndexedDB.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                <button
-                  type="button"
-                  disabled={analyzing}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-45 cursor-pointer transition-colors"
-                >
-                  <FileVideo className="w-4 h-4" />
-                  <span>Elegir archivo</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={analyzing}
-                  onClick={onOpenRecorder}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium text-slate-200 bg-[#181c25] hover:bg-[#202633] disabled:opacity-45 cursor-pointer transition-colors"
-                >
-                  <Video className="w-4 h-4 text-rose-400" />
-                  <span>Grabar cámara / pantalla</span>
-                </button>
+              <div className="flex flex-col sm:flex-row items-center gap-5">
+                <div className="relative w-32 sm:w-36 shrink-0 aspect-[9/16] rounded-xl bg-gradient-to-b from-[#1b2230] to-[#0d1017] border border-white/[0.06] flex items-center justify-center shadow-[0_10px_30px_rgba(0,0,0,0.35)]">
+                  <span className="absolute top-2 left-2 text-[9px] font-bold text-blue-100 bg-blue-500/50 border border-blue-400/50 px-1.5 py-0.5 rounded">
+                    9:16
+                  </span>
+                  <Upload className="w-7 h-7 text-blue-400" />
+                </div>
+                <div className="flex-1 text-center sm:text-left space-y-2">
+                  <p className="text-base font-semibold text-white">Suelta el vídeo aquí</p>
+                  <p className="text-xs text-slate-400">
+                    Compatible con MP4, MOV y WebM. El archivo se guarda localmente en IndexedDB.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      disabled={analyzing}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-45 cursor-pointer transition-colors"
+                    >
+                      <FileVideo className="w-4 h-4" />
+                      <span>Elegir archivo</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={analyzing}
+                      onClick={onOpenRecorder}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-200 bg-[#181c25] hover:bg-[#202633] disabled:opacity-45 cursor-pointer transition-colors"
+                    >
+                      <Video className="w-4 h-4 text-rose-400" />
+                      <span>Grabar cámara / pantalla</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
