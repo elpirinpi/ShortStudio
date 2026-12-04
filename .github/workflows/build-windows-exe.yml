@@ -85,7 +85,7 @@ jobs:
             release-admin/ShortStudio-Admin-*.exe
       - name: Publish all three executables
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: ShortStudio ${{ github.ref_name }}
