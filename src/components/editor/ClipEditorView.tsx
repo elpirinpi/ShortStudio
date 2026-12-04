@@ -121,7 +121,7 @@ export function ClipEditorView(props: ClipEditorViewProps) {
   // Panel único del editor: una sola columna a la derecha con dos pestañas.
   const [panelTab, setPanelTab] = useState<'subs' | 'ajustes'>('subs');
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#0b0d11]">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#0b0d12]">
       <video
         ref={videoRef}
         playsInline
@@ -323,32 +323,34 @@ export function ClipEditorView(props: ClipEditorViewProps) {
 
         {/* Panel único con pestañas: Subtítulos (textos) y Ajustes */}
         <div className="w-[344px] shrink-0 bg-[#12151c] border-l border-white/[0.06] flex flex-col min-h-0">
-          <div
-            className="flex border-b border-white/[0.06] bg-[#0e1118]"
-            role="tablist"
-            aria-label="Panel del editor"
-          >
-            {(
-              [
-                { id: 'subs', label: 'Subtítulos' },
-                { id: 'ajustes', label: 'Ajustes' },
-              ] as Array<{ id: 'subs' | 'ajustes'; label: string }>
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={panelTab === tab.id}
-                onClick={() => setPanelTab(tab.id)}
-                className={`flex-1 py-3 text-sm font-semibold transition-colors cursor-pointer ${
-                  panelTab === tab.id
-                    ? 'text-white bg-blue-600/15 shadow-[inset_0_-2px_0_0] shadow-blue-500'
-                    : 'text-slate-400 hover:text-slate-100'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="p-2 border-b border-white/[0.06] bg-[#0e1118]">
+            <div
+              className="flex gap-1 bg-[#0b0d12] p-1 rounded-xl"
+              role="tablist"
+              aria-label="Panel del editor"
+            >
+              {(
+                [
+                  { id: 'subs', label: 'Subtítulos' },
+                  { id: 'ajustes', label: 'Ajustes' },
+                ] as Array<{ id: 'subs' | 'ajustes'; label: string }>
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={panelTab === tab.id}
+                  onClick={() => setPanelTab(tab.id)}
+                  className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    panelTab === tab.id
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="flex-1 min-h-0 flex flex-col [&>aside]:w-full [&>aside]:border-l-0 [&>aside]:border-r-0 [&>aside]:flex-1">
             {panelTab === 'subs' ? (
